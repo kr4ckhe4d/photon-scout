@@ -1,0 +1,1252 @@
+                    PHOTON: Hierarchical Autoregressive Modeling for
+                   Lightspeed and Memory-Efficient Language Generation
+
+                          Yuma Ichikawa1, 2 , Naoya Takagi1 , Takumi Nakagawa1, 3 ,
+                                    Yuzi Kanazawa1 , Akira Sakai1, 4
+        1
+            Fujitsu Limited, 2 RIKEN Center for AIP, 3 Institute of Science Tokyo, 4 Tokai University
+                                          Correspondence: ichikawa.yuma@fujitsu.com
+
+
+
+                           Abstract                                sult, performance is often limited by memory band-
+                                                                   width rather than computational capacity. The bot-
+         Transformers operate as horizontal token-by-              tleneck is most pronounced in long-context, multi-
+         token scanners; at each generation step, at-
+                                                                   query serving.
+         tending to an ever-growing sequence of token-
+         level states. This access pattern increases                  This raises a simple question: Must generation
+         prefill latency and makes long-context de-                remain horizontal token-by-token scanning over a
+         coding more memory-bound, as KV-cache                     flat history? The structure of natural language sug-
+         reads and writes dominate inference time                  gests otherwise (Chomsky, 2002; Lambek, 1958;
+         over arithmetic operations.        We propose             Hauser et al., 2002; Halle, 1973). Natural language
+         Parallel Hierarchical Operation for TOp-down              is inherently hierarchical: subwords form words,
+         Networks (PHOTON), a hierarchical autore-
+                                                                   words form sentences, and sentences create doc-
+         gressive model that replaces horizontal scan-
+         ning with vertical, multi-resolution context
+                                                                   uments. Moreover, coherent generation relies on
+         scanning. PHOTON maintains a hierarchy                    maintaining an evolving discourse state rather than
+         of latent streams: a bottom-up encoder com-               repeatedly revisiting all fine-grained token repre-
+         presses tokens into low-rate contextual states,           sentations (Mann and Thompson, 1988; Grosz and
+         while lightweight top-down decoders recon-                Sidner, 1986; Grosz et al., 1995). These obser-
+         struct fine-grained token representations in par-         vations motivate vertical scanning, which repre-
+         allel. We further introduce recursive genera-             sents context through compact coarse states and
+         tion that updates only the coarsest latent stream
+                                                                   descends to token-level detail only when necessary.
+         and eliminates bottom-up re-encoding. Exper-
+         imental results show that PHOTON is supe-                    Hierarchical or multi-scale sequence modeling
+         rior to competitive Transformer-based language            has recently been explored (Pappagari et al., 2019;
+         models regarding the throughput-quality trade-            Han et al., 2021; Dai et al., 2020; Nawrot et al.,
+         off, providing advantages in long-context and             2022, 2023; Fleshman and Van Durme, 2023; Mu-
+         multi-query tasks. In particular, this reduces            jika, 2023; Yu et al., 2023; Ho et al., 2024). In par-
+         decode-time KV-cache traffic, yielding up to              ticular, Block Transformer (Ho et al., 2024) reduces
+         103 × higher throughput per unit memory.
+                                                                   inference-time KV overhead by separating coarse
+                                                                   block-level computation from token-level decoding.
+    1    Introduction
+                                                                   However, it employs only a single-level hierarchy
+    Transformer-based language models have achieved                that largely serves as a block-structured attention
+    remarkable capabilities; however, the inference                mechanism for efficiency, rather than maintaining
+    cost rapidly increases with context length under               a persistent multi-level state that is updated across
+    recent serving workloads (Bahdanau et al., 2014;               abstractions during inference.
+    Vaswani et al., 2017). Even with KV caching,                      We introduce Parallel Hierarchical Operation
+    autoregressive Transformers operate as horizontal              for TOp-down Networks (PHOTON), a hierarchi-
+    token-by-token scanners; each new token attends                cal autoregressive model that replaces horizontal
+    to a continually growing flat history of token-level           token-by-token scanning with multi-resolution ver-
+    states. The prefill stage computes and stores the              tical scanning over contextual states. As illustrated
+    KV cache for the entire prompt. During decoding,               in Figure 1, PHOTON constructs a hierarchy of
+    throughput becomes increasingly memory-bound                   latent streams via (i) a bottom-up encoder that com-
+    as the context grows, since each step repeatedly               presses tokens into low-rate contextual states and
+    reads from and updates a large KV cache. As a re-              (ii) a top-down decoder stack that progressively re-
+                                                             38365
+Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), pages 38365–38383
+                                 July 2-7, 2026 ©2026 Association for Computational Linguistics
+Figure 1: PHOTON overview (left). The hierarchical encoder (middle) compresses token-level states into coarser
+latent streams via a context chunker and an autoregressive context encoder. The hierarchical decoder (right) expands
+each coarse latent using a context converter and a chunk-local causal decoder with bounded attention.
+
+
+constructs finer representations using local autore-               Table 1: Notation used throughout Section 2.
+gressive modules with bounded attention. Since
+                                                              Symbol Meaning
+these local decoders operate independently across
+lower-level contexts, decoding can proceed in paral-          T          input sequence length (in tokens)
+                                                              L          number of hierarchy levels
+lel across these contexts. PHOTON is trained using            Cl         chunk length at level l
+                                                                         Ql
+standard next-token prediction along with auxil-              C≤l          k=1 Ck , cumulative compression
+iary objectives that enforce recursive consistency            Ml         # units at level l; M0 =T , Ml =Ml−1 /Cl
+                                                              Dl         hidden dimension at level l
+at multiple levels by aligning bottom-up summaries            Rl         # of conditioning vectors from the converter
+with top-down reconstructions. We also propose                X (l)      contextualized states at level l (encoder side)
+recursive generation: unlike Block Transformer,               A(l)       chunk summaries fed to the context encoder
+PHOTON avoids bottom-up re-encoding of newly                  U (l)      converter outputs conditioning the decoder
+                                                              b (l)
+                                                              X          top-down reconstruction at level l
+generated tokens by directly updating the coarse
+                                                              KV(L)      top-level KV cache
+stream from decoder-side reconstructions. This de-
+sign retains only the hierarchical decoder on the
+GPU during decoding, thus reducing both model               the encompassing higher-level latent. Since each
+residency and KV-cache footprint.                           chunk attends to a bounded local window rather
+   Experiments show that PHOTON achieves a bet-             than the full sequence, independent chunks at the
+ter Pareto frontier in terms of throughput per unit         same level are decoded in parallel. Table 1 collects
+memory and quality compared to both vanilla and             the symbols used below, and a formal treatment of
+Block Transformer baselines. In particular, by re-          chunk index sets and causal masks is deferred to
+ducing decode-time KV-cache traffic, PHOTON                 Appendix A.1.
+achieves up to 103 × higher throughput per unit of
+memory.                                                     Setup. Let V be the vocabulary, t1:T ∈ V T
+                                                            the input tokens, and X (0) ∈ RT ×D0 their em-
+2   PHOTON                                                  beddings. We choose chunk       QLlengths such that
+                                                            T is divisible by C≤L        :=   k=1 Ck ; all learn-
+2.1 Architecture
+                                                            able parameters are denoted by θ. Level l con-
+PHOTON, as shown in Figure 1, is a hierarchi-               sists of Ml contiguous chunks, each spanning Cl
+cal autoregressive language model that replaces             level-(l−1) units, thereby partitioning the complete
+token-by-token horizontal scanning with vertical,           set of level-(l−1) indices into contiguous blocks
+multi-resolution context scanning. It maintains two            (l)
+                                                            {Ig }M g=1 , as detailed in Appendix A.1. We denote
+                                                                     l
+complementary paths: (i) a bottom-up encoder that             (l−1)
+groups adjacent states into chunks and compresses           X (l)     ∈ RCl ×Dl−1 as the subtensor of level-(l−1)
+                                                              Ig
+each chunk into a single, coarser contextual sum-           states that belongs to the g-th level-l chunk.
+mary, yielding a progressively lower-rate stream
+of latents as the hierarchy ascends; and (ii) a top-        2.1.1     Hierarchical Encoder
+down decoder that reverses this process, expand-            At each level l, the encoder operates in two stages:
+ing each coarse latent back into finer states using         (i) it aggregates level-(l − 1) representations into
+chunk-local causal attention conditioned only on            chunk-level features, and (ii) it contextualizes these
+                                                      38366
+                                                                                                    (l)
+features using an autoregressive context encoder,               Context Decoder.            Given Ug−1 , the local decoder
+as shown in Figure 1. Formally,                                      (l)
+                                                                Gθ generates the level-(l−1) states autoregres-
+                                                                sively within each chunk for g ∈ [Ml ] and j ∈ [Cl ].
+             (l)                  (l)    (l)
+   X (l) = Eθ (X (l−1) ) := Fθ ◦ Cθ (X (l−1) ),
+                                                                                                             
+                                                                              b (l−1) (l)
+                                                                             X (l) = Gθ
+                                                                                                (l)     (l−1)
+                                                                                                      b (l)
+                                                                                               Ug−1 , X        ,
+                         (l)
+where the chunker Cθ and the context encoder                                  Ig ,j                       Ig ,<j
+ (l)
+Fθ are defined below.
+                                                                      b (l)   (l−1)
+                                                                where X                 are the previously decoded states
+                                                                             Ig ,<j
+Context Chunker. The chunker maps each repre-                                                               (l)
+           (l−1)                                                in the same chunk. Concretely, Gθ is a causal
+sentation X (l) to a single chunk representation:
+             Ig                                                 Transformer applied to the concatenated sequence
+                                                                   (l)  b (l−1)
+                                                                [Ug−1 ; X  (l)  ] using the standard causal mask,
+            (l)                                (l)   (l−1)                    Ig ,<j
+A(l) := [A1:Ml ] ∈ RMl ×Dl , A(l)
+                              g := Cθ (X (l) ).                 as detailed in Appendix A.1. Crucially, position
+                                                     Ig
+                                                                j attends only to the Rl converter outputs and the
+              (l)
+In practice, Cθ can be implemented by concatenat-               j−1 preceding positions within the same chunk,
+ing the representations within a chunk, followed                meaning the attention span is bounded by Rl +Cl
+by a linear projection or a one-dimensional con-                and is independent of T . Since each chunk is con-
+volution. This study employs concatenation as a                 ditioned only on its enclosing higher-level context
+representative instantiation.                                     (l)
+                                                                Ug−1 , chunks are decoded in parallel across g.
+                                                                   Overall, PHOTON maps token embeddings
+Context Encoder. The context encoder captures
+                                            (l) Ml              through the encoder hierarchy and back through
+dependencies among chunk embeddings {Ag }g=1                    the decoder hierarchy:
+using an autoregressive Transformer X (l) =
+  (l)
+Fθ (A(l) ), producing contextualized chunk-level                 b (0) = D(1) ◦· · ·◦D(L) ◦E (L) ◦· · ·◦E (1) (X (0) ).
+                                                                 X        θ           θ     θ            θ
+states at level l. Unlike standard Transformers that
+model sequences token-by-token, our encoder oper-                     b (0) is projected onto the vocabulary logits.
+                                                                Then, X
+ates over chunk-level contexts, enabling long-range
+modeling at a coarser temporal resolution.                             Takeaway
+2.1.2 Hierarchical Decoder                                             Hierarchical Encoder compresses the to-
+At each level l, the decoder (i) converts the latent                   ken sequence into chunk-level latents, stor-
+representation of each level l into a short condi-                     ing long-range context in a compact form.
+tioning prefix and (ii) reconstructs the level-(l − 1)                 Hierarchical Decoder decodes lower-level
+stream using a local autoregressive decoder that op-                   latents in parallel with local attention, condi-
+erates independently within each chunk, as shown                       tioned on higher-level latents.
+in Figure 1. Formally,
+
+    b (l−1) = D(l) (X
+    X               b (l) ) := G (l) ◦ U (l) (X
+                                              b (l) ),          2.2        Learning Objective
+               θ                θ       θ
+                                                                We train PHOTON using standard next-token pre-
+                     (l)
+where the converter Uθ and the local autoregres-                diction along with an auxiliary regularizer that pro-
+              (l)
+sive decoder Gθ are defined below.                              motes consistency among its hierarchical latent
+                                                                streams. Specifically, we minimize the augmented
+Context Converter. To preserve causality, the                   language-modeling loss by including a reconstruc-
+decoder generates the g-th chunk at level (l − 1),              tion term:
+conditioned on the previous level-l latent. We in-
+                                  b (l) ∈ RDl and
+troduce a learned starting latent X                                  LPHOTON (θ; D) = Ltoken + αLrec , α ∈ R+ ,
+                                    0
+         (l)      (l) b (l)
+define Ug−1  :=  Uθ (Xg−1 ) ∈ R l ×Dl−1 for all
+                                   R
+                                               (l)
+                                                                where D denotes the training corpus.
+g ∈ [Ml ]. In our implementation, Uθ is a one-
+dimensional convolution that expands a single vec-              Next-Token Loss. Our primary objective is to
+tor into Rl conditioning vectors.                               maximize the autoregressive likelihood. Given the
+                                                             38367
+token-level logits computed from X  b (0) , we mini-       to fixed-size local windows. During inference,
+mize the negative log-likelihood as follows:               each chunk is independently decoded in parallel
+                     T −1
+                                                           within the same higher-level context; this process
+                     X                                     is known as hierarchical generation (HierGen).
+        Ltoken = −          log pθ (ti+1 | t1:i ).
+                     i=1                                   Computation. At level l, the global encoder
+This maintains PHOTON as a standard decoder-               processes Ml ≈ T/C≤l latentPunits, resulting
+only language model at the output level.                   in a prefill cost that scales as L           2
+                                                                                               l=1 O(Ml ) =
+                                                           PL
+                                                              l=1 O(( /C≤l ) ), thereby replacing the vanilla
+                                                                       T     2
+Recursive Loss. Next-token supervision alone
+                                                           O(T ) dependence with a sum over shorter se-
+                                                                2
+does not ensure that the model maintains a coher-
+                                                           quences. In contrast, each local decoder attends
+ent hierarchy; intermediate latent streams may not
+                                                           only to its chunk, with a maximum span of Rl + Cl ,
+be recoverable from the top-down pathway. We
+                                                           yielding O(1) computations per generated token
+introduce an auxiliary objective that explicitly en-
+                                                           related to T , which facilitates chunk-parallel de-
+forces hierarchical consistency by matching each
+                                                           coding at a fixed window size.
+encoder state to its corresponding top-down recon-
+struction at every level:                                  KV Cache Size. The global encoder stores keys
+                  Ml
+                L X
+                                                           and values for Ml latent units atPlevel l, result-
+                X                                          ing in total global KV storage of L
+       Lrec =
+                                 (l−1)    (l−1)
+                            b (l) , X (l) ),
+                          D(X                        (1)   PL                                   l=1 O(Ml ) =
+                                Ig        Ig                      O( T/C≤l ). Each local decoder, however, re-
+                l=1 g=1                                       l=1
+                                                           quires only the KV cache for the current chunk,
+where D(·, ·) measures the dissimilarity between           constrained by O(Rl + Cl ) at level l and is inde-
+tensors of the same shape. This study defines D as         pendent of T .
+the cosine distance (1−CosineSimilarity), com-
+puted for each position and averaged. By pro-              KV Cache Access. At level l, the global con-
+moting accurate top-down recovery of compressed            text encoder advances once per level l chunk, i.e.,
+bottom-up information, this loss improves the fi-          for Ml causal steps over a length-T continuation.
+delity of the multi-rate latent state. As introduced       Since step g addresses a prefix of length Θ(g),
+in section 3.2, it also fosters recursive consistency,     PMcumulative
+                                                           the              global KV reads at level l scale as
+                                                              g=1 O(g) = O(( /C≤l ) ), and the total global
+                                                                l               T       2
+enabling faster inference by allowing decoder-side                              PL
+reconstructions to replace costly bottom-up re-            KV read traffic is l=1 O((T/C≤l )2 ). By con-
+encoding during recursive generation.                      trast, each local decoder reads KV only within
+                                                           a bounded window of size O(Rl + Cl ); over a
+2.3 Generation                                             length-T continuation, this results in total local KV
+2.3.1 Inference Bottlenecks in Transformers                reads O(T (Rl +Cl )/C≤(l−1) ), which grows only lin-
+Autoregressive Transformers face two inference             early in T . Therefore, for large T , global reads
+bottlenecks that become more pronounced with               dominate; PHOTON reduces total decode-time KV
+longer contexts. During prefill, the model pro-            traffic by shortening the global cached sequences
+cesses the entire prompt in parallel, with latency         at coarser levels and updating them less frequently
+primarily determined by self-attention and feed-           while decoding tokens in parallel across chunks
+forward computations, making this phase mainly             using bounded local attention.
+compute-bound. During decoding, generation oc-
+                                                           2.3.3   Recursive Generation
+curs token by token, repeatedly accessing an ex-
+panding KV cache to attend to previous states.             Hierarchical generation confines token-level au-
+Since the KV cache grows linearly with context             toregression to bounded local windows; however,
+length and batch size, decoding often becomes              an encoder-consistent implementation typically re-
+memory-bound: throughput is limited by KV cache            quires re-encoding newly generated tokens in a
+bandwidth rather than arithmetic throughput.               bottom-up manner to refresh the hierarchical states
+                                                           on the encoder-side. This re-encoding triggers
+2.3.2 Hierarchical Generation                              additional global-attention updates and increases
+PHOTON mitigates sequence-length dependence                KV-cache traffic across multiple levels. We intro-
+by transferring global computation to low-rate la-         duce recursive generation (RecGen), a decoding
+tent streams and restricting token-level decoding          schedule that eliminates the need for bottom-up
+                                                       38368
+                                                             summary computed from the decoder-side bot-
+                                                             tleneck reconstruction. A sufficient condition
+                                                             for exact equivalence to HierGen with bottom-up
+                                                             re-encoding is bottleneck recursive consistency,
+                                                             specifically Xb (L−1) = X (L−1) . Under this con-
+                                                             dition, we have A b(L)     (L)
+                                                                                g = Ag , indicating that both
+                                                             procedures apply the same top-level updates and
+                                                             therefore induce the same distribution over out-
+                                                             put token sequences. Equation (1) explicitly pro-
+                                                             motes this consistency, making decoder-derived
+Figure 2: Recursive generation (RecGen): only the
+top-level KV cache grows during decoding. After a one-
+                                                             summaries a reliable substitute for encoder-side re-
+time hierarchical prefill, RecGen discards encoder-side      encoding. We provide the derivation and additional
+caches at levels 1, . . . , L−1, decodes each meta-context   theoretical results in Appendix B.
+top-down, and updates the top-level state directly from
+the decoder-side bottleneck reconstruction via the same      Inference Cost. The prefill remains unchanged;
+           (L)
+chunker Cθ , eliminating bottom-up re-encoding.              we run the hierarchical encoder once on the prompt.
+                                                             All differences arise during decoding. In HierGen,
+                                                             the model maintains and advances global encoder
+re-encoding. During decoding, only the coarsest
+                                                             streams across
+                                                                        P all levels,    resulting
+                                                                                          PL       in cumulative
+stream grows as a global state; it is updated using a
+                                                             KV reads L    l=1 O(M  2) =
+                                                                                    l        l=1 O(( T/C≤l )2 ). In
+summary computed directly from the decoder-side
+                                                             contrast, RecGen retains only the top-level cache
+bottleneck reconstruction. We refer to the C≤L
+                                                             KV(L) and performs a single global streaming up-
+tokens generated by a single top-level step as a
+                                                             date per meta-context,
+                                                                              P        reducing the global KV
+meta-context.
+                                                             footprint from L   l=1 O( T/C≤l ) to O(T/C≤L ). As
+                                       (L)
+Recursive Decoding.        Let KV≤g denote the KV            a result, global KV reads collapse to the top-level
+                                                      (L)    term O((T/C≤L )2 ). All KV accesses within the top-
+cache of the top-level causal context encoder Fθ
+                                                             down decoders are constrained by fixed attention
+after processing g top-level inputs, and define its
+                                                             windows, leading to linear increases with T .
+streaming update as
+                                            
+             (L)
+   Xg(L) , KV≤g = STEPF (L) A(L)      , KV
+                                           (L)                   Takeaway
+                                   g       ≤g−1 .
+                               θ
+
+                                                                 RecGen speeds up decoding over HierGen
+After a one-time hierarchical prefill on the prompt,
+                                                                 by keeping global KV only at the top level
+we retain KV(L) and discard encoder-side caches
+                                                                 and skipping bottom-up re-encoding, halving
+at levels 1, . . . , L − 1. At each meta context step
+                                                                 the GPU-resident model footprint.
+from g to g + 1, we (i) run the top-down decoders
+                       (L)
+conditioned on Xg to sample the next tokens                      Memory        HierGen             RecGen
+and obtain the bottleneck reconstruction X   b (L−1) ,                       P
+                                                (L)
+                                                Ig+1             Size       P l O( /C≤l )2
+                                                                                   T              O(T/C≤L )
+                                             b (L)               Access      l O(( /C≤l ) )
+                                                                                  T              O((T/C≤L )2 )
+(ii) summarize it using the same chunker A     g+1 :=
+  (L) b (L−1)
+Cθ (X     (L) ), and (iii) update the coarsest stream
+        I
+                                                             3   Experiments
+         g+1
+by
+                                      
+   (L)     (L)               b(L) , KV(L) .                  Architecture and Training Configurations. All
+  Xg+1 , KV≤g+1 = STEPF (L) A g+1
+                                   θ
+                                      ≤g                     models are based on LLaMA Transformer architec-
+                                                             ture (Touvron et al., 2023). We compare PHOTON
+Therefore, KV(L) is the only context-growing
+                                                             to vanilla Transformer and block Transformer (Ho
+global cache during decoding; all KV caches in the
+                                                             et al., 2024). For each PHOTON configuration,
+top-down decoders are local, constrained by fixed
+                                                             we tune the baseline architectures to have approx-
+windows, and can be discarded at chunk bound-
+                                                             imately the same number of trainable parameters;
+aries.
+                                                             see the details in Appendix D.2. PHOTON is
+Recursive Consistency and Equivalence. Rec-                  trained on the Pile (Gao et al., 2020) with a context
+Gen replaces encoder-side re-encoding with a                 length of 2048 for one epoch. For the Vanilla and
+                                                        38369
+Table 2: Inference efficiency and language modeling quality for PHOTON and Vanilla/Block Transformer baselines
+at matched model sizes. Memory is measured per sample (GiB), throughput in K tokens/s, and TPM in K
+tokens/s/GiB. Quality is evaluated by WikiText perplexity and zero-shot accuracy on HS, SciQ, and ARCe.
+
+                                TPM            Memory          Throughput        PPL and Zero-shot Accuracy
+ Models
+                         PF↑          DE↑    PF↓     DE↓       PF↑    DE↑     WikiText↓   HS↑     SciQ↑   ARCe↑
+ Vanilla Transformer
+ 600 M                   3.24         7.35   0.275   0.230     0.89   1.69     22.3793    41.24   72.30   43.94
+ 900 M                   3.99         6.61   0.298   0.354     1.19   2.34     20.4102    44.72   76.10   47.73
+ 1.2 B                   1.21         2.56   0.439   0.390     0.53   1.00     19.6831    45.65   81.50   49.33
+ Block Transformer
+ 600 M                  562.73    1528.71    0.044   0.031    24.76   47.39    27.2478    37.01   70.30   42.63
+ 900 M                  485.74    1386.05    0.054   0.038    26.23   52.67    26.3706    37.06   71.20   43.43
+ 1.2 B                  205.00     540.20    0.070   0.051    14.35   27.55    22.8429    41.74   74.90   45.83
+ PHOTON
+ 600 M                  1262.58   3062.17    0.031   0.023    39.14   70.43    29.9055    35.49   67.70   42.97
+ 900 M                  1141.62   2797.04    0.037   0.027    42.24   75.52    26.2325    38.24   69.00   44.32
+ 1.2 B                  543.86    1216.67    0.044   0.036    23.93   43.80    23.7863    40.70   69.30   46.25
+
+
+Block Transformer baselines, we align the train-             the KV cache footprint and associated memory
+ing compute budget with the corresponding PHO-               traffic during serving. This section adopts a repre-
+TON model in terms of total FLOPs. We fix the                sentative two-level hierarchy (L = 2) with chunk
+training context length at 2048 tokens to enable             lengths C1 = 4 and C2 = 4; Appendix C.2 varies
+a direct comparison with Block Transformer; be-              these chunk lengths and demonstrates that PHO-
+havior beyond the training window is examined                TON maintains the most favorable TPM-quality
+separately by extrapolating the context to 4096 and          trade-off across context-length settings. In the main
+8192 tokens using YaRN, where recursive consis-              results, we set the recursive reconstruction weight
+tency remains stable, as shown in Appendix C.4.              to α = 0.0 to isolate gains from the hierarchical
+All experiments are conducted on NVIDIA DGX                  architecture and bounded local parallel decoding
+H200 GPUs. Additional implementation details                 of PHOTON, which differ from the Block Trans-
+are included in Appendix D.                                  former architecture. Appendix C.1 further studies
+                                                             α and shows that a moderate value, around α ≈ 0.3,
+Evaluation. We evaluate (i) inference efficiency
+                                                             maximizes downstream zero-shot accuracy, sup-
+and (ii) language modeling quality. Following the
+                                                             porting the effectiveness of the proposed recursive
+empirical protocol of Ho et al. (2024), we measure
+                                                             regularization.
+the per-sample KV-cache memory footprint and
+throughput (K tokens/s) under two complementary                 Table 2 presents the KV cache memory and
+serving regimes: prefill-heavy (PF), with a long             throughput per-sample under PF and DE settings.
+prompt and short continuation (2048 input/128 out-           Across model scales, PHOTON reduces KV-cache
+put), and decode-heavy (DE), with a short prompt             memory while increasing throughput, resulting in
+and long continuation (128 input/2048 output).               substantial gains in TPM. In the PF regime, PHO-
+To summarize memory efficiency in multi-query                TON reduces KV-cache memory per sample by
+serving, we also report throughput-per-memory                8.9× (600M), 8.1× (900M), and 10.0× (1.2B),
+(TPM), defined as TPM=Throughput/Memory in                   while enhancing throughput by 44.0×, 35.5×, and
+K tokens/s/GiB. For quality, we report WikiText              45.2×, respectively. In the DE regime, PHOTON
+perplexity (PPL) (Merity et al., 2017) and zero-             reduces KV memory by 10.0× (600M), 13.1×
+shot accuracy on HellaSwag (HS) (Zellers et al.,             (900M), and 10.8× (1.2B), and increases through-
+2019), SciQ (Welbl et al., 2017), and ARC-Easy               put by 41.7×, 32.3×, and 43.8×. As a result,
+(ARCe) (Clark et al., 2018).                                 PHOTON achieves substantially higher TPM than
+                                                             a vanilla Transformer in both regimes; for the 1.2B
+3.1 Main Results                                             model in DE, TPM increases from 2.56 to 1216.67
+Throughput-per-Memory Gains. PHOTON pri-                     K tok/s/GiB, corresponding to a 475× improve-
+marily enhances inference efficiency by reducing             ment. Overall, these results support our central
+                                                     38370
+Table 3: Recursive loss after completing training across   PF and DE regimes, using HierGen, the standard
+different sequence lengths.                                procedure that re-encodes newly generated tokens
+                                                           bottom-up at every step, as the reference. As shown
+  Length                 2048      4096       8192         in Table 4, RecGen significantly improves infer-
+  Recursive loss ↓      0.0740    0.0891     0.1041        ence efficiency while leaving generation behavior
+                                                           nearly unchanged. We attribute this improvement
+Table 4: Inference efficiency gains from RecGen over       to the steady decrease of the recursive loss through-
+standard HierGen for 600M PHOTON model. Memory             out training to a small absolute value, as illustrated
+usage per sample is reported in GiB, throughput, and       in
+TPM under PF and DE settings.                                 Figure 5a of Appendix C.3: the decoder-side bot-
+                                                           tleneck reconstruction closely tracks the encoder-
+                                   Generation              side state that RecGen replaces. A natural concern
+  Metric          Setting
+                             HierGen       RecGen          is whether this recursive consistency deteriorates
+                                                           as the context length increases; if it does, RecGen
+                  PF↑         1262.58      2828.06         would lose fidelity to HierGen on longer inputs. To
+  TPM
+                  DE↑         3062.17      13642.50        address this directly, rather than through post-hoc
+                  PF↓          0.031         0.031         positional extrapolation, we also pre-train PHO-
+  Memory
+                  DE↓          0.023         0.012         TON from scratch at context lengths of 4,096 and
+                  PF↑          39.14         87.67         8,192 tokens. As reported in Table 3, the converged
+  Throughput
+                  DE↑          70.43        163.71         recursive loss increases only slightly with the train-
+                                                           ing context length, rising from 0.074 at 2,048 to-
+                                                           kens to 0.089 at 4,096, and 0.104 at 8,192, remain-
+claim that maintaining a hierarchical state reduces
+                                                           ing small in absolute terms. This indicates that
+decode-time KV traffic and enables more memory-
+                                                           recursive consistency, and therefore the HierGen
+efficient generation.
+                                                           equivalence on which RecGen is based, continues
+TPM vs. Language Modeling Quality. Figure 3                to hold even when the global stream is four times
+shows the trade-off between TPM and language               longer than the default training length.
+modeling quality. PHOTON achieves significantly               The efficiency gains are substantial. In the PF
+higher TPM with only moderate degradation in               regime, RecGen raises throughput from 39.14 to
+WikiText PPL. At 600M, TPM increases from 3.24             87.67 K tok/s, resulting in a ≈ 2.2× improve-
+K tokens/s/GiB to 1262.58 K tokens/s/GiB in the            ment at a fixed memory footprint, translating to
+PF regime, and from 7.35 to 3062.17 in DE regime,          a ≈ 2.2× TPM gain. In the DE regime, throughput
+while PPL slightly increases from 22.38 to 29.91.          increases from 70.43 to 163.71 K tok/s, marking
+For the 1.2B model, TPM rises from 1.21 K token-           a ≈ 2.3× improvement, while per-sample mem-
+s/s/GiB to 543.86 K tokens/s/GiB in the PF regime          ory decreases from 0.023 to 0.012 GiB, reflecting
+and from 2.56 K tokens/s/GiB to 1216.67 K token-           a ≈ 1.9× reduction and totaling a ≈ 4.5× TPM
+s/s/GiB in DE regime, while PPL moderately in-             gain. Compounded with the Vanilla 600M Trans-
+creases from 19.68 to 23.79. As a result, PHOTON           former baseline reported in Table 2—whose DE-
+achieves significantly higher TPM than Vanilla             regime TPM is only 7.35 K tok/s/GiB—RecGen,
+models in both regimes. Compared to the Block              equipped with PHOTON, achieves an end-to-end
+Transformer, PHOTON achieves higher TPM at                 TPM advantage of up to ≈ 1,856× over the Vanilla
+both model sizes across both regimes; dominat-             baseline. In summary, RecGen transforms global
+ing the Block Transformer concerning the Pareto            KV-cache traffic into bounded local computation,
+frontier in Figure 3. This indicates that PHOTON           making it particularly well suited for multi-query
+provides a superior TPM-quality operating point,           workloads under a fixed GPU-memory budget.
+and the saved memory bandwidth can be traded
+back for quality through test-time scaling within a        3.3   Converting TPM Capacity into Accuracy
+fixed memory budget.                                             via Self-Consistency
+                                                           The per-stream KV-cache footprint of PHOTON
+3.2 Recursive Generation                                   is several orders of magnitude smaller than that
+We evaluate RecGen as a drop-in decoding proce-            of a vanilla Transformer at comparable quality, as
+dure for the 600M PHOTON model in both the                 shown in Table 2. A natural application of this
+                                                      38371
+                    1200                                                                          3000
+                    1000                                                                          2500
+
+
+
+TPM (K tok/s/GiB)                                                             TPM (K tok/s/GiB)
+                     800                                                                          2000
+                     600                                                                          1500
+                     400                                                                          1000
+                     200                                                                           500
+                       0                                                                             0
+                           30        28        26    24     22         20                                30        28        26    24       22         20
+                                  Wikitext PPL (lower is better)                                               Wikitext PPL (lower is better)
+                     (a) TPM vs. WikiText PPL in prefill-heavy (PF).                               (b) TPM vs. WikiText PPL in decode-heavy (DE).
+
+
+                    1200                                                                          3000                            Size           Model
+                    1000                                                                          2500                              600M          Vanilla
+
+
+
+TPM (K tok/s/GiB)                                                             TPM (K tok/s/GiB)
+                                                                                                                                    900M          Block
+                     800                                                                          2000                              1.2B          Photon
+                     600                                                                          1500
+                     400                                                                          1000
+                     200                                                                           500
+                       0                                                                             0
+                                50        52        54    56        58                                        50        52        54       56       58
+                                 Zero-shot avg (higher is better)                                             Zero-shot avg (higher is better)
+                            (c) TPM vs. zero-shot accuracy (PF)                                          (d) TPM vs. zero-shot accuracy (DE)
+
+Figure 3: TPM–quality trade-offs under PF and DE regimes. Panels (a,b) plot TPM against WikiText perplexity, and
+panels (c,d) plot TPM against average zero-shot accuracy over HS, SciQ, and ARCe. The dotted line denotes the
+Pareto frontier in each panel. Across both regimes and all metrics, PHOTON consistently yields a more favorable
+TPM–quality frontier than Vanilla and Block Transformers.
+
+
+available TPM budget is self-consistency: we de-                                   Table 5: PHOTON’s TPM headroom converts into
+code N lightly perturbed copies of the same ques-                                  zero-shot accuracy gains via N =9 self-consistency.
+                                                                                   Zero-shot accuracy on ARC-Easy and SciQ under
+tion in parallel using the PHOTON model and ag-
+                                                                                   single-query decoding versus three query-perturbation
+gregate the results. Even with N =9, the aggregated                                strategies, each aggregated over N =9 parallel decodes
+KV-cache footprint remains within the budget re-                                   through the same PHOTON model. Best per column in
+quired by a single vanilla Transformer stream on                                   bold.
+our hardware.
+   For each question q, we synthesize N − 1                                                        Method                         ARCe          SciQ
+perturbed variants q̃1 , . . . , q̃N −1 using one of the                                           Single-query baseline          0.4621        0.6910
+strategies described below. We then decode the                                                     Paraphrase, N =9               0.5741        0.7660
+N queries q, q̃1 , . . . , q̃N −1 in parallel, using the                                           Token-Insert, N =9             0.5244        0.7790
+same PHOTON model to predict the answer ŷ =                                                       Span-Insert, N =9              0.5126        0.7900
+arg maxy∈Y max0≤i≤N −1 log pθ (y | qi ), where
+q0 = q and Y denote the candidate set. We utilize
+N = 9 throughout and report zero-shot accuracy
+on ARC-Easy and SciQ.                                                              cannot be attributed to the quality of GPT-4.
+   Paraphrase rewrites q using GPT-4 while pre-
+serving its meaning. Token-Insert samples a token                                  4               Related Work
+uniformly from q and inserts it at a random position
+within q. Span-Insert selects a contiguous span of                                 PHOTON is associated with (i) hierarchical and
+up to 15 tokens from q and inserts it at a random                                  multi-scale Transformers, (ii) inference efficiency
+position in q. The latter two strategies do not use                                in KV terms, and (iii) global-local modeling in
+an external model, so any resulting improvements                                   tokenizer-free language models.
+                                                                            38372
+Hierarchical and Multi-scale Transformers. A            characters without maintaining a persistent multi-
+substantial body of work reduces the effective          level state during decoding. PHOTON targets a
+length of global attention by introducing intermedi-    different objective. Instead of learning subword
+ate representations. For example, hierarchical en-      units from bytes, it introduces higher-level contex-
+coders for long documents (Pappagari et al., 2019),     tual latents to reduce redundant computation and
+patch-based or segment-based Transformers (Han          accelerate inference for subword-token language
+et al., 2021), and down-sampled or up-sampled ar-       models. This results in a compact encoder-decoder
+chitectures such as Funnel and Hourglass (Dai et al.,   design in which the encoder maintains a persistent
+2020; Nawrot et al., 2022; Zhu and Soricut, 2021).      coarse context summary, while local decoders use
+These approaches primarily aim for better repre-        it to refine token-level generation, thereby reducing
+sentations, improved training stability, or reduced     inference-time memory traffic.
+training costs. However, during inference, they
+typically maintain token-level autoregressive de-       5   Conclusion
+coding, resulting in a KV cache that grows linearly     We presented PHOTON, a hierarchical autore-
+with context length. In contrast, PHOTON treats         gressive language model that replaces horizontal
+hierarchy as an inference primitive; it maintains       token-by-token scanning in Transformers with ver-
+persistent multi-rate latent streams as global state    tical multi-resolution context scanning. PHOTON
+and confines token-level computation to strictly        builds a hierarchy of latent streams through (i) a
+bounded local refinement.                               bottom-up encoder that compresses the token se-
+KV-Efficient Inference. Previous work acceler-          quence into low-rate contextual states and (ii) a
+ates long-context inference primarily by modifying      top-down decoder stack that reconstructs progres-
+attention mechanisms, such as sparse or windowed        sively finer representations using local autoregres-
+patterns (Child et al., 2019; Beltagy et al., 2020),    sive modules with bounded attention, enabling par-
+and by dynamically retaining a subset of tokens         allel decoding across independent contexts. We
+during training or inference (Nawrot et al., 2023;      further introduced recursive generation, updating
+Fu et al., 2025). Although effective, these meth-       only the coarsest latent stream during decoding
+ods maintain a single token-level timeline: decod-      and avoiding bottom-up re-encoding, thus reducing
+ing occurs token by token, which limits inference       KV-cache growth and memory traffic. Experiments
+bandwidth due to repeated KV-cache reads and            demonstrate that PHOTON consistently improves
+writes. PHOTON addresses the same bottleneck            the TPM–quality trade-off over strong vanilla and
+but employs a different design principle: it reduces    Block Transformer baselines, achieving up to 103 ×
+KV traffic through a persistent hierarchical state.     higher TPM. These results suggest that the persis-
+Specifically, PHOTON factorizes generation into         tent hierarchical state and local reconstruction pro-
+an encoder-decoder hierarchy that represents global     vide a promising direction for scalable, memory-
+context as low-rate latent streams and produces to-     efficient language generation.
+kens with strictly bounded local causal decoders.
+This structure enables parallel decoding of inde-
+pendent chunks conditioned on higher-level latents,
+thereby shrinking the globally cached sequence and
+reducing the need for global updates.
+Tokenizer-free Models. Tokenizer-free and byte-
+level language models often adopt global-local hi-
+erarchies to model long byte streams tractably, as
+seen in MEGABYTE (Yu et al., 2023), Space-
+Byte (Slagle, 2024), and learned segmentation ap-
+proaches (Zakershahrak and Ghodratnama, 2025;
+Fleshman and Van Durme, 2023; Mujika, 2023).
+In these models, the hierarchy induces subword-
+like units from bytes for a single autoregressive
+stream: a global module models patches or seg-
+ments, while a local module reconstructs bytes or
+                                                   38373
+Limitations                                             References
+                                                        Dzmitry Bahdanau, Kyunghyun Cho, and Yoshua Ben-
+This work has several limitations. First, we train        gio. 2014. Neural machine translation by jointly
+and evaluate PHOTON using a single pretraining            learning to align and translate. arXiv preprint
+corpus and a relatively small set of downstream           arXiv:1409.0473.
+benchmarks; broader coverage is needed to con-          Iz Beltagy, Matthew E. Peters, and Arman Cohan. 2020.
+firm whether the observed trends generalize across         Longformer: The long-document transformer. arXiv
+different data mixtures and task families. Second,         preprint arXiv:2004.05150.
+our largest model contains 1.2 billion parameters,      Rewon Child, Scott Gray, Alec Radford, and
+and we have yet to characterize how the efficiency-       Ilya Sutskever. 2019.       Generating long se-
+quality trade-off of PHOTON performs at larger            quences with sparse transformers. arXiv preprint
+                                                          arXiv:1904.10509.
+scales. Third, while we report representative re-
+sults for certain architectural configurations, we do   Noam Chomsky. 2002. Syntactic structures. Walter de
+not include a comprehensive sensitivity analysis          Gruyter.
+of key design and training choices, such as chunk       Peter Clark, Isaac Cowhey, Oren Etzioni, Tushar Khot,
+sizes and converter widths. A more exhaustive ab-         Ashish Sabharwal, Carissa Schoenick, and Oyvind
+lation study would help isolate the contributions         Tafjord. 2018. Think you have solved question an-
+of each component and clarify which settings are          swering? try arc, the ai2 reasoning challenge. ArXiv,
+                                                          abs/1803.05457.
+most robust.
+   A limitation is that our evaluation primarily fo-    Zihang Dai, Zhilin Yang, Yiming Yang, Jaime Car-
+cuses on efficiency and predictive quality, rather        bonell, Quoc V. Le, and Ruslan Salakhutdinov. 2020.
+                                                          Funnel-transformer: Filtering out sequential redun-
+than robustness, calibration, or safety-oriented be-      dancy for efficient language processing. In Advances
+haviors. Specifically, because PHOTON is de-              in Neural Information Processing Systems.
+signed to increase throughput and reduce mem-
+                                                        William Fleshman and Benjamin Van Durme. 2023.
+ory costs for language generation, these efficiency      Toucan: Token-aware character level language mod-
+gains could lower the risk of generating mislead-         eling. arXiv preprint arXiv:2311.08620.
+ing, harmful, or otherwise inappropriate text if the
+                                                        Zhen Fu and 1 others. 2025. Sliding window attention
+model is deployed without appropriate safeguards.
+                                                          training for efficient large-context language models.
+Our experiments do not assess downstream mis-             arXiv preprint arXiv:2502.18845.
+use risks, toxicity, bias, or factuality; these areas
+remain important directions for future work.            Leo Gao, Stella Biderman, Sid Black, Laurence Gold-
+                                                          ing, Travis Hoppe, Charles Foster, Jason Phang,
+   We also note that our pretraining and evalua-          Horace He, Anish Thite, Noa Nabeshima, and 1
+tion rely on existing large-scale corpora and bench-      others. 2020. The pile: An 800gb dataset of di-
+marks rather than newly collected human-subject           verse text for language modeling. arXiv preprint
+                                                          arXiv:2101.00027.
+data. Such data may contain noisy, biased, offen-
+sive, or personally identifiable content inherited      Barbara J Grosz, Aravind Joshi, and Scott Weinstein.
+from their original sources. In this work, we do          1995. Centering: A framework for modeling the local
+                                                          coherence of discourse. Computational linguistics,
+not conduct a new manual audit or anonymization
+                                                          21(2):203–225.
+procedure for these datasets; instead, we rely on
+their standard research use and do not collect, anno-   Barbara J Grosz and Candace L Sidner. 1986. Attention,
+tate, or redistribute any new personal data. Future       intentions, and the structure of discourse. Computa-
+                                                          tional linguistics, 12(3):175–204.
+work should include a more systematic analysis of
+data quality, privacy-sensitive content, and harmful    Morris Halle. 1973. Prolegomena to a theory of word
+content, especially in deployment-oriented settings.     formation. Linguistic inquiry, 4(1):3–16.
+                                                        Kai Han, An Xiao, Enhua Wu, Jianyuan Guo, Chun-
+                                                          jing Xu, and Yunhe Wang. 2021. Transformer in
+Acknowledgments                                           transformer. In Advances in Neural Information Pro-
+                                                          cessing Systems.
+This work was partially supported by JST BOOST,
+                                                        Marc D Hauser, Noam Chomsky, and W Tecumseh
+Japan (Grant No. JPMJBY24D0), and RIKEN Cen-             Fitch. 2002. The faculty of language: what is
+ter for AIP.                                             it, who has it, and how did it evolve? science,
+                                                         298(5598):1569–1579.
+                                                   38374
+Namgyu Ho, Sangmin Bae, Taehyeon Kim, Hyunjik              Lili Yu, Dániel Simig, Colin Flaherty, Armen Agha-
+  Jo, Yireun Kim, Tal Schuster, Adam Fisch, James             janyan, Luke Zettlemoyer, and Mike Lewis. 2023.
+  Thorne, and Se-Young Yun. 2024. Block transformer:          Megabyte: Predicting million-byte sequences with
+  Global-to-local language modeling for fast inference.       multiscale transformers. In Advances in Neural In-
+  In Advances in Neural Information Processing Sys-           formation Processing Systems.
+  tems.
+                                                           Mehrdad Zakershahrak and Samira Ghodratnama.
+Joachim Lambek. 1958. The mathematics of sentence           2025. H-net++: Hierarchical dynamic chunk-
+  structure. The American Mathematical Monthly,             ing for tokenizer-free language modelling in
+  65(3):154–170.                                            morphologically-rich languages. arXiv preprint
+                                                            arXiv:2508.05628.
+William C Mann and Sandra A Thompson. 1988.
+  Rhetorical structure theory: Toward a functional the-    Rowan Zellers, Ari Holtzman, Yonatan Bisk, Ali
+  ory of text organization. Text-interdisciplinary Jour-     Farhadi, and Yejin Choi. 2019. Hellaswag: Can a
+  nal for the Study of Discourse, 8(3):243–281.              machine really finish your sentence? arXiv preprint
+                                                             arXiv:1905.07830.
+Stephen Merity, Caiming Xiong, James Bradbury, and         Zhenhai Zhu and Radu Soricut. 2021. H-transformer-
+   Richard Socher. 2017. Pointer sentinel mixture mod-       1d: Fast one-dimensional hierarchical attention for
+   els. In International Conference on Learning Repre-       sequences. In Proceedings of the 59th Annual Meet-
+   sentations.                                               ing of the Association for Computational Linguistics.
+Asier Mujika. 2023.       Hierarchical attention en-
+  coder–decoder architectures for long-range sequence
+  modeling. arXiv preprint arXiv:2306.01070.
+
+Piotr Nawrot, Jan Chorowski, Adrian Łańcucki, and
+  Edoardo Maria Ponti. 2023. Efficient transformers
+  with dynamic token pooling. In Proceedings of the
+  61st Annual Meeting of the Association for Computa-
+  tional Linguistics.
+
+Piotr Nawrot, Szymon Tworkowski, Michał Tyrolski,
+  Łukasz Kaiser, Yuhuai Wu, Christian Szegedy, and
+  Henryk Michalewski. 2022. Hierarchical transform-
+  ers are more efficient language models. In Findings
+  of the Association for Computational Linguistics:
+  NAACL.
+
+Raghavendra Pappagari, Piotr Zelasko, Jesús Villalba,
+  Yishay Carmiel, and Najim Dehak. 2019. Hierarchi-
+  cal transformers for long document classification. In
+  2019 IEEE automatic speech recognition and under-
+  standing workshop (ASRU).
+
+Kevin Slagle. 2024. Spacebyte: Towards deleting to-
+  kenization from large language modeling. In Ad-
+  vances in Neural Information Processing Systems.
+
+Hugo Touvron, Thibaut Lavril, Gautier Izacard, Xavier
+  Martinet, Marie-Anne Lachaux, Timothée Lacroix,
+  Baptiste Rozière, Naman Goyal, Eric Hambro, Faisal
+  Azhar, and 1 others. 2023. Llama: Open and effi-
+  cient foundation language models. arXiv preprint
+  arXiv:2302.13971.
+
+Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob
+  Uszkoreit, Llion Jones, Aidan N Gomez, Łukasz
+  Kaiser, and Illia Polosukhin. 2017. Attention is all
+  you need. In Advances in Neural Information Pro-
+  cessing Systems.
+
+Johannes Welbl, Nelson F. Liu, and Matt Gardner. 2017.
+  Crowdsourcing multiple choice science questions.
+  ArXiv, abs/1707.06209.
+                                                      38375
+A     Formal Notation                                    Assumption B.1 (Deterministic Streaming Up-
+                                                         date). The operator STEPF (L) in Equation (2) is
+A.1 Chunk Index Sets and Causal Masks                                                 θ
+                                                         deterministic given its arguments.
+This appendix collects the formal definitions that
+were deferred from Section 2 to maintain the con-           Assumption B.1 holds for standard causal Trans-
+ciseness of the main text.                               formers with KV caching: given an input vector
+                                                         and a cache, the next hidden state and the updated
+Chunk index sets. For each level l ∈ [L] and             cache are uniquely determined. As an interest-
+each chunk index g ∈ [Ml ], the set of level-(l−1)       ing direction for future work, one could relax this
+positions that form the g-th level-l chunk is            assumption by allowing the model to output con-
+    Ig(l) := {(g − 1)Cl + i | i ∈ [Cl ]} ⊆ [Ml−1 ],      text stochastically, i.e., replacing STEPF (L) with a
+                                                                                                   θ
+                                                         conditional distribution over updates—potentially
+and the corresponding level-(l−1) subtensor is
+                h                           i            enabling richer uncertainty-aware streaming and
+        (l−1)      (l−1)              (l−1)
+      X (l) := X(g−1)Cl +1 , . . . , XgCl .              alternative decoding schedules.
+         Ig
+              (l)
+              Ml                                         B.2      Two Decoding Procedures
+The sets {Ig }g=1 partition [Ml−1 ] into contigu-
+ous blocks. Because Cl ≥ 1, Ml ≤ Ml−1 , and              We compare two inference procedures that use the
+                                                                                          (l)
+therefore M0 ≥ M1 ≥ · · · ≥ ML .                         same top-down decoder stack {Dθ }L   l=1 and differ
+                                                         only in their construction of the subsequent top-
+Local causal mask. Within a chunk, the local             level input.
+         (l)
+decoder Gθ applies a standard causal mask
+                                                         Definition B.2 (Hierarchical Generation (Hier-
+       (l−1)
+      MRl ,j ∈ {0, −∞}(Rl +j−1)×(Rl +j−1) ,              Gen)). Fix a prompt and perform a one-time hier-
+                                                         archical prefill to initialize all encoder-side states
+                       (l)   b (l−1)
+to the concatenation [Ug−1 ; X  (l)  ]. Under this       and caches. During decoding, at each meta context
+                                 Ig ,<j
+mask, position j attends only to the Rl converter        step g → g + 1, hierarchical generation:
+outputs and to the j−1 preceding positions within             1. samples the next meta context tokens tJg+1 by
+the same chunk; there is no cross-chunk attention                running the top-down decoders conditioned
+at level l−1.                                                                                    (L)
+                                                                 on the current top-level state Xg ;
+Meta-context indices.  Q For the coarsest level, we           2. re-encodes the newly generated tokens bottom-
+denote B := C≤L = L       k=1 Ck as the meta-context
+                                                                 up to obtain the encoder-side bottleneck block
+(i.e., top-level chunk) length in tokens, and                      (L−1)
+                                                                 X (L) and its top-level input summary
+    Jg := {(g − 1)B + 1, . . . , gB},     g ∈ [G],                 Ig+1
+
+for the token indices of the g-th meta-context,                              (L)      (L)     (L−1) 
+                                                                           Ag+1 := Cθ       X (L)       ;
+                                                                                             Ig+1
+where G = T /B.
+
+B     Additional Theoretical Results                          3. advances the top-level stream via Equation (2)
+                                                                       (L)
+                                                                 with Ag+1 .
+B.1    Preliminaries
+We use the notation of Appendix A.1, in particular       Let pHier
+                                                              θ    denote the induced distribution over gen-
+                                         Q               erated continuations.
+the meta-context length B = C≤L = L        k=1 Ck
+and the meta-context index sets {Jg }g=1 with G =
+                                     G
+                                                         Definition B.3 (Recursive Generation (RecGen)).
+T /B. Throughout, we focus on the coarsest causal        Fix a prompt and perform a one-time hierarchical
+                     (L)                       (L)
+context encoder Fθ and its KV cache. Let KV≤g            prefill, retaining only the top-level cache KV(L)
+denote the KV cache after processing g top-level         thereafter. During decoding, at each meta context
+inputs. We express a one-step streaming update by        step g → g + 1, RecGen:
+a deterministic operator:
+                                                          1. samples the next meta context tokens tJg+1 by
+               (L)
+   Xg(L) , KV≤g = STEPF (L) A(L)
+                                          (L)
+                                  g , KV≤g−1 ,
+                                                                 running the same top-down decoders condi-
+                                                                              (L)
+                            θ
+                                               (2)               tioned on Xg , and simultaneously obtains
+           (L)
+where Ag ∈ RDL is the g-th top-level input sum-                  the decoder-side bottleneck reconstruction
+                                                                 Xb (L−1) produced by the top-down stack;
+mary.                                                                (L)
+                                                                   Ig+1
+
+                                                      38376
+  2. forms the next top-level input summary di-         RecGen (Definition B.3) induces the same distribu-
+     rectly from the reconstruction:                    tion over output token sequences as exact hierar-
+                                                       chical generation (Definition B.2):
+                b(L) := C (L) X
+                A             b (L−1)   ;
+                  g+1    θ       (L)
+                                  Ig+1
+                                                                          pRec
+                                                                           θ   = pHier
+                                                                                  θ    .
+
+  3. advances the top-level stream via Equation (2)     Proof. We couple the two procedures by using the
+          b(L) .
+     with A                                             same random draws for token sampling whenever
+            g+1
+                                                        their conditional distributions match. We prove by
+Let pRec
+     θ   denote the induced distribution over gen-      induction on g that the top-level state and cache
+erated continuations.                                   coincide for all g ∈ {0, . . . , G}
+                                                                                              
+B.3   Recursive Consistency and Exactness                             (L)                    (L)
+                                                            Xg(L) , KV≤g        = Xg(L) , KV≤g       . (5)
+                                                                          Rec                    Hier
+Definition B.4 (Recursive consistency). We say
+that recursive consistency holds if, for every meta     They coincide at g = 0 after the shared prompt
+context g ∈ [G], the reconstruction at the decoder-     prefill. Assume Equation (5) holds at step g. Con-
+side bottleneck matches the encoder-side bottleneck                                                (L)
+                                                        ditioned on the identical top-level state Xg , both
+state:                                                  procedures run the same top-down decoder stack
+                Xb (L−1)
+                    (L)
+                             (L−1)
+                         = X (L) .              (3)     with the same causal masking, thus defining the
+                  Ig         Ig
+                                                        same conditional distribution over the next meta
+    From Definition B.4, the reconstruction at the      context tJg+1 . Using the coupling, both procedures
+decoder-side bottleneck is equal to the state at        sample the same realization of tJg+1 .
+the encoder-side bottleneck for each meta-context.         By Lemma B.5, the top-level inputs then agree:
+Since the top-level input summary is computed de-        b(L)       (L)
+                                                        Ag+1 = Ag+1 . Finally, by Assumption B.1 and
+terministically from this bottleneck representation,                            (L)
+it follows that the top-level inputs obtained through   the shared cache KV≤g , the deterministic update
+                                                                                           (L)       (L) 
+re-encoding and recursion must coincide, yielding       Equation (2) yields identical Xg+1 , KV≤g+1 .
+the following Lemma B.5.                                Thus, Equation (5) holds for g + 1. By induction,
+Lemma B.5. Under Definition B.4, the top-level in-      the coupled procedures generate identical token se-
+puts produced by re-encoding and recursion agree        quences almost surely, implying that their induced
+for all g ∈ [G]:                                        distributions coincide.
+
+                      b(L)  (L)                            Theorem B.6 shows that exactness requires
+                      Ag = Ag .                  (4)
+                                                        equality only at the bottleneck interface L → L−1.
+                                                        No assumptions are needed about lower-level re-
+Proof. By Equation (3) and the definition of the
+         (L)                                            constructions to establish equality of the output
+chunker Cθ ,
+                                                        distribution.
+b(L)   (L) b (L−1)     (L) (L−1) 
+A g = Cθ   X (L)     = Cθ X (L)     = A(L)
+                                       g ,              C   Additional Experiments
+                 Ig                Ig
+
+which is Equation (4).                                  C.1 Ablations over Strength of Recursive Loss
+                                                        We ablate the hyperparameter α and evaluate its
+   Lemma B.5 demonstrates that recursion yields         impact while keeping all other settings fixed, in-
+the same top-level inputs as bottom-up re-encoding      cluding the 4×4 block configuration. Figure 4 sum-
+at each meta-context step. Combined with Assump-        marizes the results in terms of WikiText perplexity
+tion B.1, the resulting top-level hidden states and     (PPL) and Average Zero-shot Accuracy, with the
+KV caches evolve identically under recursive and        latter computed as the mean accuracy over ARC-
+exact hierarchical generation. Consequently, both       Easy, HellaSwag, and SciQ. WikiText perplexity
+procedures induce the same conditional distribu-        remains largely stable for α ≤ 0.3 and increases
+tion at each decoding step, directly implying Theo-     at α = 0.4, indicating that an excessively strong
+rem B.6.                                                recursive loss can negatively impact language mod-
+Theorem B.6. Assume Assumption B.1 and bottle-          eling. Average zero-shot accuracy exhibits a non-
+neck recursive consistency (Definition B.4). Then       monotonic trend: it decreases from α = 0.0 to
+                                                   38377
+                                                                   Table 6: Ablation study of chunk length. Memory usage
+                                                                   per sample is reported in GiB, throughput, and TPM
+                             30.00                                 under PF and DE settings.
+                             29.95
+
+WikiText PPL
+                                                                                              Chunk Length (C1 , C2 )
+                                                                    Metric         Setting
+                             29.90                                                             (2, 2)        (4, 4)
+
+                             29.85                                                 PF↑        175.45       1262.58
+                                                                    TPM
+                                                                                   DE↑        418.30       3062.17
+                             29.80                                                 PF↓        0.066         0.031
+                                                                    Memory
+                                  0.0   0.1   0.2   0.3   0.4                      DE↓        0.053         0.023
+                                                                                   PF↑        11.58         39.14
+                                                                    Throughput
+                                                                                   DE↑        22.17         70.43
+                                                                    PPL ↓          -           24.28        29.91
+
+
+
+
+Average Zero-shot Accuracy
+                             0.488                                  Accuracy↑      -           52.01        48.72
+                             0.486
+                             0.484                                 uation protocol). We compare a finer hierarchy
+                                                                   (C1 =2, C2 =2; 2×2) to the default configuration
+                             0.482                                 (C1 =4, C2 =4; 4×4).
+                                                                      Table 6 shows that 2×2 substantially improves
+                             0.480                                 quality, reducing WikiText PPL from 29.91 to
+                                 0.0    0.1   0.2   0.3   0.4      24.28 and increasing average zero-shot accuracy
+                                                                   from 48.72 to 52.01, while incurring the expected
+                                                                   cost in efficiency: under PF, throughput decreases
+ Figure 4: Moderate recursive regularization (α ≈ 0.3)             from 39.14 to 11.58 K tok/s, and KV memory rises
+ is best for zero-shot accuracy, while perplexity is largely       from 0.031 to 0.066 GiB (TPM drops from 1262.58
+ insensitive to α below 0.4. Top: WikiText perplexity              to 175.45); under DE, throughput decreases from
+ (lower is better). Bottom: average zero-shot accuracy
+                                                                   70.43 to 22.17 K tok/s, and memory increases from
+ over ARCe, HellaSwag, and SciQ (higher is better).
+                                                                   0.023 to 0.053 GiB (TPM drops from 3062.17 to
+                                                                   418.30). These results highlight {C1 , C2 } as a sim-
+  α = 0.2, then recovers and peaks at α = 0.3, be-                 ple lever for navigating the TPM–quality Pareto
+  fore declining again at α = 0.4. These results                   frontier: smaller chunks mitigate the compression
+  suggest that a moderate nonzero α can provide                    bottleneck and increase the temporal resolution of
+  a slight downstream gain over α = 0.0, but the                   the global latent stream, thereby improving perplex-
+  benefit is sensitive to tuning and does not improve              ity and downstream accuracy, while larger chunks
+  monotonically with α.                                            maximize throughput by minimizing global-state
+                                                                   growth and KV traffic. Notably, even the quality-
+  C.2 Ablations over Chunk Lengths                                 oriented 2×2 configuration remains significantly
+                                                                   more memory-efficient than a vanilla Transformer
+ Chunk lengths {C1 , C2 } directly determine the
+                                                                   at the same scale, as shown in Table 2, while also
+ compression ratio of PHOTON’s hierarchical state
+                                                                   narrowing the quality gap. This suggests that PHO-
+ and, the effective context length processed by the
+                                                                   TON can flexibly convert some of its efficiency
+ global (coarse) encoders. With a two-level hierar-
+                                                                   gains back into modeling performance without de-
+ chy (L = 2) and a fixed token length T , the top-
+                                                                   viating from the Pareto frontier.
+ level sequence length is M2 = T /(C1 C2 ): smaller
+ chunks yield longer latent streams and more fre-
+                                                                   C.3   Recursive Consistency
+ quent global updates, which can improve modeling
+ fidelity while increasing global KV-cache traffic.                Recursive Loss vs. Next-Token Loss. RecGen
+ To quantify this trade-off, we adhere to the pri-                 replaces bottom-up re-encoding with summaries
+ mary setup outlined in Section 3, keeping all hy-                 computed from the decoder-side bottleneck recon-
+ perparameters fixed (600M model, Pile pretraining,                struction, making recursive consistency between
+ training context length of 2048, and the same eval-               encoder states and top-down reconstructions crit-
+                                                                38378
+                                                                   work
+
+                                                                   Evaluating Likelihood of RecGen. RecGen up-
+                                                                   dates the global state using model-generated re-
+                                                                   constructions instead of ground-truth tokens, mak-
+                                                                   ing exact likelihood evaluation under the RecGen-
+                                                                   induced process difficult to incorporate into stan-
+                                                                   dard teacher-forcing pipelines. As a result, comput-
+                                                                   ing perplexity and zero-shot accuracy under Rec-
+                                                                   Gen in a fully consistent likelihood-based protocol
+ (a) The recursive loss decreases steadily during training         is non-trivial. Therefore, we report perplexity and
+ and converges to a small absolute value, indicating that          zero-shot results under standard teacher-forced ex-
+ the top-down reconstruction closely tracks the encoder-           ecution, i.e., HierGen and reserve a more rigorous
+ side bottleneck. Token-level NLL and the cosine-distance-
+ based recursive loss are not directly comparable in units;        likelihood-based evaluation of RecGen for future
+ the key observation is the smallness and steady decrease of       work.
+ the recursive term.
+                                                                   Dependence on Reconstruction Weight α. Fig-
+                                                                   ure 5b compares the recursive-loss trajectories of
+                                                                   the 600M PHOTON model with α ∈ {0.3, 0.1}.
+                                                                   A smaller weight results in a slightly lower recur-
+                                                                   sive loss late in training, and in both cases, the loss
+                                                                   continues to decrease until the end of optimization.
+                                                                   These trends suggest that recursive consistency can
+                                                                   be improved not only by tuning the auxiliary ob-
+                                                                   jective but also by extending the training duration,
+                                                                   which may further narrow the gap between RecGen
+                                                                   and the encoder-consistent decoding procedure.
+(b) Recursive loss continues to decrease throughout training
+for both α ∈ {0.1, 0.3}, suggesting that longer training can
+further tighten recursive consistency. A smaller α yields a        C.4    Long-Context Behaviour under
+slightly lower loss late in training, consistent with reduced             Context-Window Extension
+regularization pressure on the hierarchical state.
+                                                                   Our main experiments fix the maximum context
+                                                                   length to 2048 for a fair, directly comparable
+ical. A practical indicator of this consistency is                 evaluation against Block Transformer (Ho et al.,
+the recursive loss in Eq. 1. Figure 5a reports the                 2024). A natural question is whether the recursive-
+training dynamics for the 600M PHOTON model                        consistency mechanism continues to hold as the
+with α = 0.3 ((C1 , C2 ) = (4, 4)): the recursive                  context length increases. Since retraining from
+loss steadily decreases and reaches a small abso-                  scratch with substantially longer contexts is expen-
+lute value by the end of training. Although the                    sive, we use the 600M PHOTON model trained
+token-level negative log-likelihood and the cosine-                with a recursive-loss coefficient α = 0.25 and
+distance-based recursive loss are not directly com-                extrapolate its context window using YaRN (?),
+parable in scale or units, the diminishing recur-                  without any YaRN fine-tuning. We apply YaRN
+sive term suggests that the top-down pathway can                   only to the encoder-side context encoders because
+closely approximate the encoder-side bottleneck                    the token sequence lengths processed by the local
+state. This provides empirical support that RecGen                 decoders remain unchanged as the global context
+should only minimally perturb generation behavior                  grows.
+when the bottleneck mismatch is sufficiently small.                   We evaluate both the next-token loss and the re-
+We also find that the recursive loss decreases even                cursive loss on long-document samples from The
+when α = 0, indicating that the hierarchical archi-                Pile. Table 7 reports the losses across context
+tecture itself may encourage self-consistent sum-                  lengths of 2048, 4096, and 8192 tokens. The re-
+maries; a more detailed characterization of how                    cursive loss remains small (0.133–0.147) and does
+residual mismatch translates into long-horizon dis-                not blow up over the largest range we could test; in
+tributional drift under RecGen is left for future                  fact, the next-token loss decreases as the context
+                                                                38379
+Table 7: Long-context behaviour via YaRN-                    vocabulary size of #(V) = 32,000. For training,
+extrapolated 600M PHOTON. Next-token and recur-              we set the total batch size to 256, the context
+sive losses on long-document Pile samples at context
+                                                             window to 2048, and the number of training epochs
+lengths of 2048, 4096, and 8192. YaRN is applied
+only to the encoder-side components; no additional fine-     to 1 for PHOTON. For both Vanilla Transformer
+tuning is performed. The recursive loss remains stable       and Block Transformer, we align the training
+and shows no sign of rapid divergence.                       compute budget with the corresponding PHOTON
+                                                             model in terms of total Flops. We employ the
+    Loss                2048 (original)   4096    8192       Adam optimizer with a learning rate of 3 × 10−4
+    Next-token loss ↓       1.978         1.933   1.862      and a warm-up period of 3,000 steps. The scalar
+    Recursive loss ↓        0.133         0.145   0.147      hyperparameters of PHOTON are set to α = 0.0.
+                                                             We further ablate the strength of the recursive
+                                                             loss by sweeping α, see Appendix C.1; increasing
+grows, consistent with having more available con-
+                                                             α generally improves downstream zero-shot
+text. These observations provide no evidence of
+                                                             performance. All experiments are conducted on an
+catastrophic mismatch under longer contexts and
+                                                             NVIDIA DGX H200 system.
+support the idea that recursive consistency, the con-
+dition under which RecGen is exactly equivalent              D.2   Architecture
+to HierGen (Theorem B.6), remains approximately
+                                                             The vanilla Transformer employs an LLaMA archi-
+satisfied after YaRN extrapolation.
+                                                             tecture with adjusted parameter sizes. The configu-
+C.5 Single-Batch Latency                                     rations for the 600M, 900M, and 1.2B models are
+                                                             presented in Table 10, Table 11, and Table 12, re-
+While throughput and TPM are our primary metrics
+                                                             spectively. Block Transformer follows the architec-
+for serving efficiency, we also report single-batch
+                                                             ture proposed in the original paper with adjustment
+latency because it directly shows the delay before
+                                                             of parameters. The specifications for the 600M,
+the first token is produced, without any benefit
+                                                             900M and 1.2B models are provided in Table 13,
+from batching or concurrency. As shown in Ta-
+                                                             Table 14, and Table 15, respectively. The block de-
+ble 8, PHOTON introduces little overhead from its
+                                                             coders and token decoders in PHOTON are based
+hierarchical design and consistently achieves lower
+                                                             on the LLaMA decoder architecture. The parame-
+latency than both the vanilla Transformer and the
+                                                             ter configurations for the 600M, 900M, and 1.2B
+Block Transformer across all tested model sizes
+                                                             models are presented in Table 16, Table 17, and
+under both DE and PF settings
+                                                             Table 18, respectively.
+C.6 More Larger Models
+Table 9 shows the larger-scale experiments that
+were conducted under a modified setup relative to
+Table 2. Specifically, we trained the Qwen3-based
+PHOTON models on RefinedWeb (664 B tokens)
+and a training context length of 4096, while measur-
+ing inference efficiency at a context length of 2048
+under the PF/DE protocol as same as main text. We
+trained a LLaMA-based vanilla transformer trained
+on the same dataset and context length as a baseline.
+All other experimental conditions were matched to
+those used in Table 2. At the 2.4B scale, we ob-
+served the same trend as for models up to 1.2B.
+
+D     Additional Implementation Details
+D.1 Training Setting
+We employ the 134B Pile-uncopyrighted dataset,
+consisting of 177,008,913 documents and
+134,217,728,000 tokens (Gao et al., 2020). We
+also utilize the Llama tokenizer, which has a
+                                                          38380
+                             Table 8: Single-batch latency and hierarchical overhead
+
+                 Model                     Setting   600M (ms)       900M (ms)      1200M (ms)
+                 Transformer               DE↓        28553.16        30806.52        42264.81
+                 Transformer               PF↓         2290.33         1935.19         2745.48
+                 Block Transformer         DE↓        10806.24        13310.22        14793.04
+                 Block Transformer         PF↓         1994.21         2540.84         2645.92
+                 PHOTON                    DE↓         7320.83         8295.38         9278.10
+                 PHOTON                    PF↓          462.60          905.59          607.08
+
+Table 9: Inference efficiency and language modeling quality for larger-scale models. Memory is measured per
+sample (GiB), throughput in K tokens/s, and TPM in K tokens/s/GiB. Throughput is computed using the number of
+output tokens only, following the main-paper definition: 128 output tokens for PF (2048 input/128 output) and 2048
+output tokens for DE (128 input/2048 output). Quality is evaluated by WikiText perplexity and zero-shot accuracy
+on HS, SciQ, and ARCe.
+
+                                 TPM           Memory         Throughput          PPL and Zero-shot Accuracy
+ Models
+                          PF↑      DE↑        PF↓    DE↓      PF↑    DE↑      WikiText↓   HS↑         SciQ↑   ARCe↑
+ Vanilla Transformer
+ 2.4 B                    3.89     13.10     0.378   0.270    1.47   3.54      14.7164    63.16       84.60    56.19
+ PHOTON
+ 2.4 B                   714.42   2808.20    0.048   0.027   33.95   74.42     21.0551    55.05       74.50    49.45
+
+                       Table 10: Parameter breakdown for the Vanilla Transformer (600M).
+
+ Module                                                                    Hidden/ Int. / Layers              Params
+ Token Embedding (vocab=32000, d=1664)                                               1664 /– / –        53,248,000
+ Transformer Blocks (atten h=32, key value h=32, head d =52)                      1664/4096/16         504,418,304
+ Final Norm (RMSNorm)                                                               1664/ – / –              1,664
+ LM Head                                                                            1664/ – / –         53,248,000
+ Total                                                                                            –    610,915,968
+
+                       Table 11: Parameter breakdown for the Vanilla Transformer (900M).
+
+ Module                                                                 Hidden / Int. / Layers                Params
+ Token Embedding (vocab=32000, d=1792)                                              1792 / – / –         57,344,000
+ Transformer Blocks (atten h=32, key value h=32, head d =56)                      1792/4608/20          752,424,960
+ Final Norm (RMSNorm)                                                               1792/ – / –                1792
+ LM Head                                                                            1792/ – / –          57,344,000
+ Total                                                                                            –     867,114,752
+
+                       Table 12: Parameter breakdown for the Vanilla Transformer (1.2B).
+
+ Module                                                                 Hidden / Int. / Layers                 Params
+ Token Embedding (vocab=32000, d=1920)                                              1920 / – / –           61,440,000
+ Transformer Blocks (atten h=32, key value h=32, head d =60)                      1920/5120/24          1,061,775,360
+ Final Norm (RMSNorm)                                                               1920/ – / –                 1,920
+ LM Head                                                                            1920/ – / –            61,440,000
+ Total                                                                                            –     1,184,657,280
+
+                                                      38381
+                   Table 13: Parameter breakdown for the Block Transformer (600M).
+
+  Module                                                      Hidden / Int. / Layers            Params
+  Embedder (vocab=32000, d=416)                                            –/–/–          13,312,000
+  BlockDecoder (atten h=32, key value h=32, head d =52)             1664 / 4096 / 8      252,210,816
+  Ctx Converter (in d = 1664, out d = 1664)                                –/–/–           5,541,120
+  Embedder (vocab=32000, d=1664)                                           –/–/–          53,248,000
+  TokenDecoder (atten h=32, key value h=32, head d =52)             1664 / 4096 / 8      252,210,816
+  LM Head                                                              1664 / – / –       53,248,000
+  Total                                                                              –   629,770,752
+
+                   Table 14: Parameter breakdown for the Block Transformer (900M).
+
+  Module                                                      Hidden / Int. / Layers            Params
+  Embedder (vocab=32000, d=448)                                            –/–/–          14,336,000
+  BlockDecoder (atten h=32, key value h=32, head d =56)               1792/4608/10       376,214,272
+  Ctx Converter (in d = 1792, out d = 1792)                                –/–/–           6,426,112
+  Embedder (vocab=32000, d=1792)                                           –/–/–          57,344,000
+  TokenDecoder (atten h=32, key value h=32, head d =56)               1792/4608/10       376,214,272
+  LM Head                                                               1792 / – / –      57,344,000
+  Total                                                                              –   887,878,656
+
+                   Table 15: Parameter breakdown for the Block Transformer (1.2B).
+
+ Module                                                      Hidden / Int. / Layers              Params
+ Embedder (vocab=32000, d=480)                                            –/–/–               15,360,000
+ BlockDecoder (atten h=32, key value h=32, head d =60)            1920 / 5120 / 12           530,889,600
+ Ctx Converter (in d = 2048, out d = 2048)                                –/–/–                7,376,640
+ Embedder (vocab=32000, d=1664)                                           –/–/–               61,440,000
+ TokenDecoder (atten h=32, key value h=32, head d =60)            1920 / 5120 / 12           530,889,600
+ LM Head                                                               1920/ – / –            61,440,000
+ Total                                                                               –   1,207,395,840
+
+                                     Table 16: PHOTON (600M)
+
+Level          Module                                            Hidden / Int. / Layers            Params
+               Embedder (vocab=32000, d=416)                                   –/–/–           13,312,000
+               Ctx Chunker (block=4, concatenate)                              –/–/–                    –
+Enc. (l = 1)
+               Ctx Encoder (atten h=32, kv h=32, head d=52)             1664 / 4096 / 4       126,106,240
+               Ctx Chunker (block=4, linear)                                   –/–/–           11,083,904
+Enc. (l = 2)
+               Ctx Encoder (atten h=32, kv h=32, head d=52)             1664 / 4096 / 4       126,106,240
+               Ctx Converter (in d=1664, out d=1664)                           –/–/–            5,541,120
+Dec. (l = 2)
+               Ctx Decoder (atten h=32, kv h=32, head d=52)             1664 / 4096 / 4       126,106,240
+               Ctx Converter (in d = 1664, out d = 1664)                       –/–/–            5,541,120
+               Embedder (vocab=32000, d=1664)                                  –/–/–           53,248,000
+Dec. (l = 1)
+               Ctx Decoder (atten h=32, kv h=32, head d=52)             1664 / 4096 / 4       126,106,240
+               LM Head (in d=1664, out d=32000)                            1664 / – / –        53,248,000
+Total          –                                                                         –    646,399,104
+
+                                               38382
+                                    Table 17: PHOTON (900M)
+
+Level          Module                                         Hidden / Int. / Layers       Params
+               Embedder (vocab=32000, d=448)                               –/–/–        14,336,000
+               Ctx Chunker (block=4, concatenate)                          –/–/–                 –
+Enc. (l = 1)
+               Ctx Encoder (atten h=32, kv h=32, head d=56)         1792 / 4608 / 5    188,108,032
+               Ctx Chunker (block=4, linear)                               –/–/–        12,854,016
+Enc. (l = 2)
+               Ctx Encoder (atten h=32, kv h=32, head d=56)         1792 / 4608 / 5    188,108,032
+               Ctx Converter (in d=1792, out d=1792)                       –/–/–         6,426,112
+Dec. (l = 2)
+               Ctx Decoder (atten h=32, kv h=32, head d=56)         1792 / 4608 / 5    188,108,032
+               Ctx Converter (in d = 1792, out d = 1792)                   –/–/–         6,426,112
+               Embedder (vocab=32000, d=1792)                              –/–/–        57,344,000
+Dec. (l = 1)
+               Ctx Decoder (atten h=32, kv h=32, head d=56)         1792 / 4608 / 5    188,108,032
+               LM Head (in d=1792, out d=32000)                        1792 / – / –     57,344,000
+Total          –                                                                  –    907,162,368
+
+
+
+
+                                    Table 18: PHOTON (1.2B)
+
+Level          Module                                         Hidden / Int. / Layers         Params
+               Embedder (vocab=32000, d=480)                               –/–/–         15,360,000
+               Ctx Chunker (block=4, concatenate)                          –/–/–                  –
+Enc. (l = 1)
+               Ctx Encoder (atten h=32, kv h=32, head d=60)         1920 / 5120 / 6     265,445,760
+               Ctx Chunker (block=4, linear)                               –/–/–         14,755,200
+Enc. (l = 2)
+               Ctx Encoder (atten h=32, kv h=32, head d=60)         1920 / 5120 / 6     265,445,760
+               Ctx Converter (in d=9728, out d=2432)                       –/–/–          7,376,640
+Dec. (l = 2)
+               Ctx Decoder (atten h=32, kv h=32, head d=60)         1920 / 5120 / 6     265,445,760
+               Ctx Converter (in d = 2432, out d = 2432)                   –/–/–          7,376,640
+               Embedder (vocab=32000, d=1920)                              –/–/–         61,440,000
+Dec. (l = 1)
+               Ctx Decoder (atten h=32, kv h=32, head d=60)         1920 / 5120 / 6     265,445,760
+               LM Head (in d=1920, out d=32000)                        1920 / – / –      61,440,000
+Total          –                                                                  –    1,229,531,520
+
+
+
+
+                                             38383
+
