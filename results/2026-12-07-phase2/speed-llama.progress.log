@@ -1,0 +1,9 @@
+kind=start
+kind=speed mode=llamacpp depth=8000 run=1 prompt_tokens=7934 output_tokens=256 prefill_tps=1285.2 decode_tps=66.9 client_wall_seconds=10.1
+kind=speed mode=llamacpp depth=8000 run=2 prompt_tokens=7932 output_tokens=256 prefill_tps=1279.5 decode_tps=66.8 client_wall_seconds=10.1
+kind=speed mode=llamacpp depth=32000 run=1 prompt_tokens=31931 output_tokens=256 prefill_tps=1098.0 decode_tps=61.3 client_wall_seconds=33.3
+kind=speed mode=llamacpp depth=32000 run=2 prompt_tokens=31932 output_tokens=256 prefill_tps=1094.3 decode_tps=61.3 client_wall_seconds=33.4
+kind=speed mode=llamacpp depth=64000 run=1 prompt_tokens=63995 output_tokens=256 prefill_tps=912.1 decode_tps=55.4 client_wall_seconds=74.9
+kind=speed mode=llamacpp depth=64000 run=2 prompt_tokens=63997 output_tokens=256 prefill_tps=908.1 decode_tps=55.4 client_wall_seconds=75.5
+kind=speed mode=llamacpp depth=128000 run=1 prompt_tokens=127932 output_tokens=256 prefill_tps=684.4 decode_tps=46.5 client_wall_seconds=194.5
+kind=speed mode=llamacpp depth=128000 run=2 prompt_tokens=127932 output_tokens=256 prefill_tps=682.8 decode_tps=46.6 client_wall_seconds=193.2

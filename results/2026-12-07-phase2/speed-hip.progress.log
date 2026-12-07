@@ -1,0 +1,17 @@
+kind=start
+kind=speed mode=photon depth=8000 run=1 prompt_tokens=7932 output_tokens=256 prefill_tps=13349.1 decode_tps=65.9 client_wall_seconds=4.5
+kind=speed mode=full depth=8000 run=1 prompt_tokens=7932 output_tokens=256 prefill_tps=905.5 decode_tps=56.2 client_wall_seconds=13.3
+kind=speed mode=photon depth=8000 run=2 prompt_tokens=7933 output_tokens=256 prefill_tps=13565.3 decode_tps=66.2 client_wall_seconds=4.5
+kind=speed mode=full depth=8000 run=2 prompt_tokens=7933 output_tokens=256 prefill_tps=895.4 decode_tps=56.1 client_wall_seconds=13.4
+kind=speed mode=photon depth=32000 run=1 prompt_tokens=31934 output_tokens=256 prefill_tps=43814.7 decode_tps=66.1 client_wall_seconds=4.6
+kind=speed mode=full depth=32000 run=1 prompt_tokens=31934 output_tokens=256 prefill_tps=536.7 decode_tps=39.0 client_wall_seconds=66.1
+kind=speed mode=photon depth=32000 run=2 prompt_tokens=31932 output_tokens=256 prefill_tps=43578.8 decode_tps=66.0 client_wall_seconds=4.7
+kind=speed mode=full depth=32000 run=2 prompt_tokens=31933 output_tokens=256 prefill_tps=535.5 decode_tps=39.0 client_wall_seconds=66.3
+kind=speed mode=photon depth=64000 run=1 prompt_tokens=63996 output_tokens=256 prefill_tps=69964.4 decode_tps=66.0 client_wall_seconds=4.9
+kind=speed mode=full depth=64000 run=1 prompt_tokens=63998 output_tokens=256 prefill_tps=346.6 decode_tps=27.9 client_wall_seconds=194.0
+kind=speed mode=photon depth=64000 run=2 prompt_tokens=63996 output_tokens=256 prefill_tps=70157.4 decode_tps=66.0 client_wall_seconds=4.9
+kind=speed mode=full depth=64000 run=2 prompt_tokens=63997 output_tokens=256 prefill_tps=346.4 decode_tps=27.9 client_wall_seconds=194.0
+kind=speed mode=photon depth=128000 run=1 prompt_tokens=127932 output_tokens=256 prefill_tps=104295.7 decode_tps=66.0 client_wall_seconds=5.3
+kind=speed mode=full depth=128000 run=1 prompt_tokens=127932 output_tokens=256 prefill_tps=197.8 decode_tps=20.2 client_wall_seconds=659.8
+kind=speed mode=photon depth=128000 run=2 prompt_tokens=127933 output_tokens=256 prefill_tps=104425.7 decode_tps=65.8 client_wall_seconds=5.3
+kind=speed mode=full depth=128000 run=2 prompt_tokens=127933 output_tokens=256 prefill_tps=197.7 decode_tps=20.2 client_wall_seconds=660.1

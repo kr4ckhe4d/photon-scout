@@ -1,0 +1,2 @@
+# pi session content (private): rebuild with scripts/replay-build.py
+results/**/replay.jsonl

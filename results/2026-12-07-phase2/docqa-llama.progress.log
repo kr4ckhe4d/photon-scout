@@ -1,0 +1,11 @@
+kind=start
+kind=docqa mode=llamacpp run=1 prompt_tokens=50876 output_tokens=32 prefill_tps=972.3 decode_tps=56.6 ok=True client_wall_seconds=53.2
+kind=docqa mode=llamacpp run=1 prompt_tokens=50870 output_tokens=26 prefill_tps=969.8 decode_tps=55.9 ok=True client_wall_seconds=53.1
+kind=docqa mode=llamacpp run=1 prompt_tokens=50876 output_tokens=30 prefill_tps=968.0 decode_tps=56.4 ok=True client_wall_seconds=53.2
+kind=docqa mode=llamacpp run=1 prompt_tokens=50862 output_tokens=20 prefill_tps=968.7 decode_tps=56.0 ok=True client_wall_seconds=53.0
+kind=docqa mode=llamacpp run=1 prompt_tokens=50866 output_tokens=14 prefill_tps=969.6 decode_tps=55.4 ok=True client_wall_seconds=52.8
+kind=docqa mode=llamacpp run=1 prompt_tokens=50872 output_tokens=28 prefill_tps=969.3 decode_tps=56.4 ok=True client_wall_seconds=53.1
+kind=docqa mode=llamacpp run=1 prompt_tokens=50869 output_tokens=27 prefill_tps=968.3 decode_tps=56.1 ok=True client_wall_seconds=53.2
+kind=docqa mode=llamacpp run=1 prompt_tokens=50877 output_tokens=43 prefill_tps=968.1 decode_tps=56.8 ok=True client_wall_seconds=53.5
+kind=docqa mode=llamacpp run=1 prompt_tokens=50864 output_tokens=22 prefill_tps=969.5 decode_tps=56.1 ok=True client_wall_seconds=53.0
+kind=docqa mode=llamacpp run=1 prompt_tokens=50880 output_tokens=42 prefill_tps=968.8 decode_tps=56.8 ok=True client_wall_seconds=53.4

@@ -1,0 +1,66 @@
+== 2026-12-07T22:17:15Z wrapper pid 1990080 llama.cpp aeae5dd73 bin /home/nipuna/llama.cpp/build/bin runs 2 arms none mtp ngram-simple ngram-mod simple+mtp mod+mtp
+==> Stopping llama-server/llama-cli...
+==> Stopped. VRAM in use: R9700 57/32624 + 9070XT 687/16304 = 744/48928 MiB
+== 2026-12-07T22:17:21Z arm none run 1: server ready ()
+TOTAL none run 1: 21965 tokens in 255.8 s = 85.9 tok/s, drafts 0/0
+mean over 4 run(s): 95.3 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)
+== 2026-12-07T22:23:26Z arm mtp run 1: server ready (--spec-type draft-mtp --spec-draft-n-max 2)
+TOTAL mtp run 1: 19726 tokens in 168.8 s = 116.9 tok/s, drafts 11587/16170
+mean over 4 run(s): 128.8 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)   drafts 1151/1783 (64.6%)
+== 2026-12-07T22:28:14Z arm ngram-simple run 1: server ready (--spec-type ngram-simple)
+TOTAL ngram-simple run 1: 21635 tokens in 247.9 s = 87.3 tok/s, drafts 2209/11085
+mean over 4 run(s): 95.9 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)   drafts 18/51 (35.3%)
+== 2026-12-07T22:34:11Z arm ngram-mod run 1: server ready (--spec-type ngram-mod)
+TOTAL ngram-mod run 1: 22366 tokens in 255.5 s = 87.6 tok/s, drafts 986/3837
+mean over 4 run(s): 95.8 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)
+== 2026-12-07T22:40:11Z arm simple+mtp run 1: server ready (--spec-type ngram-simple,draft-mtp --spec-draft-n-max 2)
+TOTAL simple+mtp run 1: 20429 tokens in 180.9 s = 112.9 tok/s, drafts 12448/24758
+mean over 4 run(s): 129.1 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)   drafts 1158/1821 (63.6%)
+== 2026-12-07T22:45:11Z arm mod+mtp run 1: server ready (--spec-type ngram-mod,draft-mtp --spec-draft-n-max 2)
+TOTAL mod+mtp run 1: 20316 tokens in 173.9 s = 116.8 tok/s, drafts 12140/19155
+mean over 4 run(s): 129.3 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)   drafts 1152/1781 (64.7%)
+== 2026-12-07T22:50:03Z arm none run 2: server ready ()
+TOTAL none run 2: 21965 tokens in 254.8 s = 86.2 tok/s, drafts 0/0
+mean over 4 run(s): 95.7 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)
+== 2026-12-07T22:56:06Z arm mtp run 2: server ready (--spec-type draft-mtp --spec-draft-n-max 2)
+TOTAL mtp run 2: 19726 tokens in 167.5 s = 117.8 tok/s, drafts 11587/16170
+mean over 4 run(s): 128.8 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)   drafts 1151/1783 (64.6%)
+== 2026-12-07T23:00:53Z arm ngram-simple run 2: server ready (--spec-type ngram-simple)
+TOTAL ngram-simple run 2: 21635 tokens in 247.1 s = 87.6 tok/s, drafts 2209/11085
+mean over 4 run(s): 95.9 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)   drafts 18/51 (35.3%)
+== 2026-12-07T23:06:49Z arm ngram-mod run 2: server ready (--spec-type ngram-mod)
+TOTAL ngram-mod run 2: 22366 tokens in 254.7 s = 87.8 tok/s, drafts 986/3837
+mean over 4 run(s): 95.8 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)
+== 2026-12-07T23:12:48Z arm simple+mtp run 2: server ready (--spec-type ngram-simple,draft-mtp --spec-draft-n-max 2)
+TOTAL simple+mtp run 2: 20429 tokens in 179.4 s = 113.9 tok/s, drafts 12448/24758
+mean over 4 run(s): 129.0 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)   drafts 1158/1821 (63.6%)
+== 2026-12-07T23:17:47Z arm mod+mtp run 2: server ready (--spec-type ngram-mod,draft-mtp --spec-draft-n-max 2)
+TOTAL mod+mtp run 2: 20316 tokens in 172.7 s = 117.6 tok/s, drafts 12140/19155
+mean over 4 run(s): 129.5 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)   drafts 1152/1781 (64.7%)
+== 2026-12-07T23:22:32Z all done
+== 2026-12-07T23:22:32Z restoring router
+No llama-server running. VRAM in use: R9700 57/32624 + 9070XT 687/16304 = 744/48928 MiB
+==> Starting router over models-preset.ini
+    binary: /home/nipuna/llama.cpp/build/bin/llama-server (applies to every model — see notes)
+    models-max: 1
+    idle sleep: 900s (inherited by each spawned model)
+    thinking: OFF by default (--reasoning-budget 0); clients turn it on per request
+==> Waiting for health check...
+hostname: invalid option -- 'I'
+Try 'hostname --help' or 'hostname --usage' for more information.
+==> Router live at http://CachyPC.local:8090 () — presets available:
+      bonsai2.5-27B-ternary-vision-128k 
+      gemma4-12B-bf16-vision-256k 
+      huihui-qwen3.8-27B-abliterated-q6-128k 
+      huihui-qwen3.8-27B-abliterated-q6-256k 
+      huihui-qwen3.8-27B-abliterated-q6-32k 
+      inkling-2-mini-q8-128k 
+      inkling-2-mini-q8-32k 
+      qwen3.8-27B-q8-128k 
+      qwen3.8-27B-q8-128k-nothink 
+      qwen3.8-27B-q8-32k 
+      qwen3.8-27B-q8-32k-kvf16 
+      qwen3.8-27B-q8-32k-nomtp 
+      qwen4-35B-A3B-q6-vision-128k 
+      qwen4-35B-A3B-q6-vision-256k 
+==> Strata already up on :8095

@@ -1,0 +1,48 @@
+{
+ "model": "qwen4",
+ "host": "http://127.0.0.1:8099",
+ "tokens_per_test": 512,
+ "runs": [
+  {
+   "test": "explain",
+   "run": 1,
+   "prompt_tokens": 41,
+   "tokens": 512,
+   "seconds": 3.797,
+   "tokens_per_s": 134.6,
+   "draft_n": 414,
+   "draft_accepted": 304
+  },
+  {
+   "test": "code",
+   "run": 1,
+   "prompt_tokens": 39,
+   "tokens": 512,
+   "seconds": 3.563,
+   "tokens_per_s": 143.4,
+   "draft_n": 390,
+   "draft_accepted": 316
+  },
+  {
+   "test": "story",
+   "run": 1,
+   "prompt_tokens": 40,
+   "tokens": 512,
+   "seconds": 5.226,
+   "tokens_per_s": 97.8,
+   "draft_n": 580,
+   "draft_accepted": 220
+  },
+  {
+   "test": "proof",
+   "run": 1,
+   "prompt_tokens": 35,
+   "tokens": 512,
+   "seconds": 3.617,
+   "tokens_per_s": 141.3,
+   "draft_n": 397,
+   "draft_accepted": 312
+  }
+ ],
+ "mean_tokens_per_s": 129.3
+}

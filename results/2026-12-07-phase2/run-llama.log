@@ -1,0 +1,37 @@
+== 2026-12-07T21:34:01Z wrapper pid 1979495 gguf=/home/nipuna/photon-work/inkling/cache/e0d7eb16142ab6133eebde6a66cfb635a765b9c7f0c26fb69d5f4bebe5e1c02f/base.gguf llama.cpp aeae5dd73 jobs: smoke-llama:smoke speed-llama:speed --depths 8000 32000 64000 128000 docqa-llama:docqa
+==> Stopping llama-server/llama-cli...
+==> Stopped. VRAM in use: R9700 57/32624 + 9070XT 687/16304 = 744/48928 MiB
+server pid 1979568
+== 2026-12-07T21:34:04Z server ready
+== 2026-12-07T21:34:04Z job smoke-llama: smoke
+== 2026-12-07T21:34:10Z job smoke-llama exit 0
+== 2026-12-07T21:34:10Z job speed-llama: speed --depths 8000 32000 64000 128000
+== 2026-12-07T21:44:59Z job speed-llama exit 0
+== 2026-12-07T21:44:59Z job docqa-llama: docqa
+== 2026-12-07T21:53:56Z job docqa-llama exit 0
+== 2026-12-07T21:53:56Z stopping server, restoring router
+No llama-server running. VRAM in use: R9700 16618/32624 + 9070XT 687/16304 = 17305/48928 MiB
+==> Starting router over models-preset.ini
+    binary: /home/nipuna/llama.cpp/build/bin/llama-server (applies to every model — see notes)
+    models-max: 1
+    idle sleep: 900s (inherited by each spawned model)
+    thinking: OFF by default (--reasoning-budget 0); clients turn it on per request
+==> Waiting for health check...
+hostname: invalid option -- 'I'
+Try 'hostname --help' or 'hostname --usage' for more information.
+==> Router live at http://CachyPC.local:8090 () — presets available:
+      bonsai2.5-27B-ternary-vision-128k 
+      gemma4-12B-bf16-vision-256k 
+      huihui-qwen3.8-27B-abliterated-q6-128k 
+      huihui-qwen3.8-27B-abliterated-q6-256k 
+      huihui-qwen3.8-27B-abliterated-q6-32k 
+      inkling-2-mini-q8-128k 
+      inkling-2-mini-q8-32k 
+      qwen3.8-27B-q8-128k 
+      qwen3.8-27B-q8-128k-nothink 
+      qwen3.8-27B-q8-32k 
+      qwen3.8-27B-q8-32k-kvf16 
+      qwen3.8-27B-q8-32k-nomtp 
+      qwen4-35B-A3B-q6-vision-128k 
+      qwen4-35B-A3B-q6-vision-256k 
+==> Strata already up on :8095

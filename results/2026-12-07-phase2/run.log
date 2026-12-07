@@ -1,0 +1,35 @@
+== 2026-12-07T15:11:44Z wrapper pid 1859552 backend=hip jobs: speed-hip:speed --depths 8000 32000 64000 128000 docqa-hip:docqa needle-hip:needle --depths 8000 32000 64000 128000
+==> Stopping llama-server/llama-cli...
+==> Stopped. VRAM in use: R9700 57/32624 + 9070XT 687/16304 = 744/48928 MiB
+== 2026-12-07T15:11:45Z job speed-hip: speed --depths 8000 32000 64000 128000
+== 2026-12-07T15:43:47Z job speed-hip exit 0
+== 2026-12-07T15:43:47Z job docqa-hip: docqa
+== 2026-12-07T16:05:24Z job docqa-hip exit 0
+== 2026-12-07T16:05:24Z job needle-hip: needle --depths 8000 32000 64000 128000
+== 2026-12-07T17:21:23Z job needle-hip exit 0
+== 2026-12-07T17:21:23Z restoring router
+No llama-server running. VRAM in use: R9700 16546/32624 + 9070XT 687/16304 = 17233/48928 MiB
+==> Starting router over models-preset.ini
+    binary: /home/nipuna/llama.cpp/build/bin/llama-server (applies to every model — see notes)
+    models-max: 1
+    idle sleep: 900s (inherited by each spawned model)
+    thinking: OFF by default (--reasoning-budget 0); clients turn it on per request
+==> Waiting for health check...
+hostname: invalid option -- 'I'
+Try 'hostname --help' or 'hostname --usage' for more information.
+==> Router live at http://CachyPC.local:8090 () — presets available:
+      bonsai2.5-27B-ternary-vision-128k 
+      gemma4-12B-bf16-vision-256k 
+      huihui-qwen3.8-27B-abliterated-q6-128k 
+      huihui-qwen3.8-27B-abliterated-q6-256k 
+      huihui-qwen3.8-27B-abliterated-q6-32k 
+      inkling-2-mini-q8-128k 
+      inkling-2-mini-q8-32k 
+      qwen3.8-27B-q8-128k 
+      qwen3.8-27B-q8-128k-nothink 
+      qwen3.8-27B-q8-32k 
+      qwen3.8-27B-q8-32k-kvf16 
+      qwen3.8-27B-q8-32k-nomtp 
+      qwen4-35B-A3B-q6-vision-128k 
+      qwen4-35B-A3B-q6-vision-256k 
+==> Strata already up on :8095

@@ -1,0 +1,32 @@
+Mon Dec  7 14:44:17 UTC 2026
+gguf_merge: /home/nipuna/llama.cpp/models/Qwen4-35B-A3B/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf -> Qwen4-35B-A3B-UD-IQ4_XS.gguf
+gguf_merge: reading metadata /home/nipuna/llama.cpp/models/Qwen4-35B-A3B/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf ...[3Ddone
+gguf_merge: reading metadata /home/nipuna/llama.cpp/models/Qwen4-35B-A3B/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf ...[3Ddone
+gguf_merge: writing tensors /home/nipuna/llama.cpp/models/Qwen4-35B-A3B/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf ...[3Ddone
+gguf_merge: writing tensors /home/nipuna/llama.cpp/models/Qwen4-35B-A3B/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf ...[3Ddone
+gguf_merge: Qwen4-35B-A3B-UD-IQ4_XS.gguf merged from 2 split with 912 tensors.
+	Command being timed: "/home/nipuna/llama.cpp/build/bin/llama-gguf-split --merge /home/nipuna/llama.cpp/models/Qwen4-35B-A3B/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf Qwen4-35B-A3B-UD-IQ4_XS.gguf"
+	User time (seconds): 0.40
+	System time (seconds): 7.08
+	Percent of CPU this job got: 7%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:45.33
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 11371076
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 24
+	Minor (reclaiming a frame) page faults: 1361831
+	Voluntary context switches: 113714
+	Involuntary context switches: 5171
+	Swaps: 0
+	File system inputs: 62554696
+	File system outputs: 62592904
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+merge_exit=0
+Mon Dec  7 14:46:02 UTC 2026

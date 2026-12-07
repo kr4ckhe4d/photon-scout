@@ -1,0 +1,7 @@
+Mon Dec  7 14:46:49 UTC 2026
+
+sent 32,044,362,121 bytes  received 35 bytes  270,416,558.28 bytes/sec
+total size is 32,036,540,576  speedup is 1.00
+rsync_exit=0
+Mon Dec  7 14:48:47 UTC 2026
+e1cf779a66a3a945ca9874c072d0582db96a00b364b4f08e64e537970768f2c5  /home/nipuna/photon-work/qwen4/Qwen4-35B-A3B-UD-IQ4_XS.gguf

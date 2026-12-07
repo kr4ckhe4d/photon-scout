@@ -1,0 +1,2 @@
+kind=start
+kind=smoke mode=llamacpp prompt_tokens=36 output_tokens=52 prefill_tps=175.2 decode_tps=69.0 client_wall_seconds=0.9

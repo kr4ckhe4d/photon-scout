@@ -1,0 +1,5 @@
+explain      run 1  prompt    41  generated   512    135.4 tokens/s  draft 304/414
+code         run 1  prompt    39  generated   512    143.3 tokens/s  draft 316/390
+story        run 1  prompt    40  generated   512     97.8 tokens/s  draft 220/580
+proof        run 1  prompt    35  generated   512    141.3 tokens/s  draft 312/397
+mean over 4 run(s): 129.5 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)   drafts 1152/1781 (64.7%)

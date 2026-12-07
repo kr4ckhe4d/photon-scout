@@ -1,0 +1,66 @@
+== 2026-12-07T22:15:06Z wrapper pid 1988831 llama.cpp aeae5dd73 bin /home/nipuna/llama.cpp/build/bin runs 1 arms simple+mtp
+==> Stopping llama-server/llama-cli...
+==> Stopped. VRAM in use: R9700 57/32624 + 9070XT 687/16304 = 744/48928 MiB
+== 2026-12-07T22:15:12Z arm simple+mtp run 1: server ready (--spec-type ngram-simple,draft-mtp --spec-draft-n-max 2)
+TOTAL simple+mtp run 1: 0 tokens in 0.0 s = 0.0 tok/s, drafts 0/0
+mean over 4 run(s): 127.9 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)   drafts 1158/1821 (63.6%)
+== 2026-12-07T22:15:33Z all done
+== 2026-12-07T22:15:33Z restoring router
+No llama-server running. VRAM in use: R9700 19268/32624 + 9070XT 687/16304 = 19955/48928 MiB
+==> Starting router over models-preset.ini
+    binary: /home/nipuna/llama.cpp/build/bin/llama-server (applies to every model — see notes)
+    models-max: 1
+    idle sleep: 900s (inherited by each spawned model)
+    thinking: OFF by default (--reasoning-budget 0); clients turn it on per request
+==> Waiting for health check...
+hostname: invalid option -- 'I'
+Try 'hostname --help' or 'hostname --usage' for more information.
+==> Router live at http://CachyPC.local:8090 () — presets available:
+      bonsai2.5-27B-ternary-vision-128k 
+      gemma4-12B-bf16-vision-256k 
+      huihui-qwen3.8-27B-abliterated-q6-128k 
+      huihui-qwen3.8-27B-abliterated-q6-256k 
+      huihui-qwen3.8-27B-abliterated-q6-32k 
+      inkling-2-mini-q8-128k 
+      inkling-2-mini-q8-32k 
+      qwen3.8-27B-q8-128k 
+      qwen3.8-27B-q8-128k-nothink 
+      qwen3.8-27B-q8-32k 
+      qwen3.8-27B-q8-32k-kvf16 
+      qwen3.8-27B-q8-32k-nomtp 
+      qwen4-35B-A3B-q6-vision-128k 
+      qwen4-35B-A3B-q6-vision-256k 
+==> Strata already up on :8095
+== 2026-12-07T22:15:58Z wrapper pid 1989376 llama.cpp aeae5dd73 bin /home/nipuna/llama.cpp/build/bin runs 1 arms simple+mtp
+==> Stopping llama-server/llama-cli...
+==> Stopped. VRAM in use: R9700 57/32624 + 9070XT 687/16304 = 744/48928 MiB
+== 2026-12-07T22:16:04Z arm simple+mtp run 1: server ready (--spec-type ngram-simple,draft-mtp --spec-draft-n-max 2)
+TOTAL simple+mtp run 1: 832 tokens in 7.8 s = 106.3 tok/s, drafts 488/1183
+mean over 4 run(s): 129.2 tokens/s   (qwen4, greedy, thinking off, 512 tokens each)   drafts 1158/1821 (63.6%)
+== 2026-12-07T22:16:51Z all done
+== 2026-12-07T22:16:51Z restoring router
+No llama-server running. VRAM in use: R9700 57/32624 + 9070XT 687/16304 = 744/48928 MiB
+==> Starting router over models-preset.ini
+    binary: /home/nipuna/llama.cpp/build/bin/llama-server (applies to every model — see notes)
+    models-max: 1
+    idle sleep: 900s (inherited by each spawned model)
+    thinking: OFF by default (--reasoning-budget 0); clients turn it on per request
+==> Waiting for health check...
+hostname: invalid option -- 'I'
+Try 'hostname --help' or 'hostname --usage' for more information.
+==> Router live at http://CachyPC.local:8090 () — presets available:
+      bonsai2.5-27B-ternary-vision-128k 
+      gemma4-12B-bf16-vision-256k 
+      huihui-qwen3.8-27B-abliterated-q6-128k 
+      huihui-qwen3.8-27B-abliterated-q6-256k 
+      huihui-qwen3.8-27B-abliterated-q6-32k 
+      inkling-2-mini-q8-128k 
+      inkling-2-mini-q8-32k 
+      qwen3.8-27B-q8-128k 
+      qwen3.8-27B-q8-128k-nothink 
+      qwen3.8-27B-q8-32k 
+      qwen3.8-27B-q8-32k-kvf16 
+      qwen3.8-27B-q8-32k-nomtp 
+      qwen4-35B-A3B-q6-vision-128k 
+      qwen4-35B-A3B-q6-vision-256k 
+==> Strata already up on :8095

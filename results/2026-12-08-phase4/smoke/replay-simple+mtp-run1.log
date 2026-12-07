@@ -1,0 +1,4 @@
+2026-12-04T12-02-02#1    ctx   8601 gen   159  110.0 tok/s draft 92/209 
+2026-12-04T12-02-02#3    ctx  15077 gen   424  106.5 tok/s draft 254/674 
+2026-12-04T10-38-29#35   ctx  54977 gen   249  102.3 tok/s draft 142/300 
+TOTAL simple+mtp run 1: 832 tokens in 7.8 s = 106.3 tok/s, drafts 488/1183
