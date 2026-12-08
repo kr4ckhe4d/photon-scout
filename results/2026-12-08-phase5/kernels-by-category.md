@@ -1,4 +1,4 @@
-| category | 1 seq: µs/step | calls | 4 seq: µs/step | calls | growth |
+| category | 1 seq: µs/step | 1 seq: calls | 4 seq: µs/step | 4 seq: calls | time growth |
 |---|---:|---:|---:|---:|---:|
 | hyper-connection mix + lm head | 1874 | 185 | 3358 | 426 | 1.79× |
 | MoE experts | 2367 | 199 | 3242 | 200 | 1.37× |

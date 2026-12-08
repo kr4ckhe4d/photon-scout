@@ -41,13 +41,15 @@ This check tests the same claims on the Inkling sample with its 112-step tuning,
 - **Command:** `scripts/phase2-run.sh results/2026-12-08-ablation ablate-hip -- ...`, PHOTON mode only, using the new
   `--modes` option in `photon-bench.py`.
 
-| PHOTON variant | correct | questions answered right | archive tokens copied back per question |
-|---|---:|---|---:|
-| as shipped (Phase 2) | 5/10 | 2, 4, 5, 6, 9 | 84-127 |
-| summaries zeroed, copy-back on | **6/10** | 2, 4, 5, 6, **8**, 9 | 84-127 |
-| copy-back off, summaries on | 0/10 | – | 0 |
-| both off | 0/10 | – | 0 |
-| full context, same weights (Phase 2) | 10/10 | all | – |
+| PHOTON variant | correct | archive tokens copied back per question |
+|---|---:|---:|
+| as shipped (Phase 2) | 5/10 | 84-127 |
+| summaries zeroed, copy-back on | **6/10** | 84-127 |
+| copy-back off, summaries on | 0/10 | 0 |
+| both off | 0/10 | 0 |
+| full context, same weights (Phase 2) | 10/10 | – |
+
+Questions answered right: Q2, Q4, Q5, Q6 and Q9 as shipped. Zeroing the summaries kept those and added Q8.
 
 **Reading:**
 - **Copy-back carries everything.** The PHOTON-specific path (coarse session → summary → 16 prefix vectors) carries
@@ -96,7 +98,7 @@ This check tests the same claims on the Inkling sample with its 112-step tuning,
 
 **5.2, where the time goes** (per decode step, batched-bench, `kernels-by-category.md`):
 
-| category | 1 seq: µs/step | calls | 4 seq: µs/step | calls | growth |
+| category | 1 seq: µs/step | 1 seq: calls | 4 seq: µs/step | 4 seq: calls | time growth |
 |---|---:|---:|---:|---:|---:|
 | hyper-connection mix + lm head | 1,874 | 185 | 3,358 | 426 | 1.79× |
 | MoE experts | 2,367 | 199 | 3,242 | 200 | 1.37× |

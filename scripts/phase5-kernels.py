@@ -55,7 +55,7 @@ for n in (1, 4):
         c = cat(k)
         u0, c0 = rows.setdefault(c, {}).get(n, (0, 0))
         rows[c][n] = (u0 + us, c0 + calls)
-print("| category | 1 seq: µs/step | calls | 4 seq: µs/step | calls | growth |")
+print("| category | 1 seq: µs/step | 1 seq: calls | 4 seq: µs/step | 4 seq: calls | time growth |")
 print("|---|---:|---:|---:|---:|---:|")
 for c, _ in CATS:
     if c not in rows:
