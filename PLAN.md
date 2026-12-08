@@ -95,5 +95,5 @@ open as todos in case a better calibration path for token-conditioned models app
 ## Phase 6: write-up
 
 - [x] 6.1 FINDINGS.md summary at the top: answers to A4, B1, B2 with numbers.
-- [ ] 6.2 Add the project to the research site (see CLAUDE.md), deploy, screenshot.
-- [ ] 6.3 Ask the user whether to commit and push; create the GitHub repo only if they say so.
+- [x] 6.2 Add the project to the research site (see CLAUDE.md), deploy, screenshot.
+- [x] 6.3 Ask the user whether to commit and push; create the GitHub repo only if they say so.
