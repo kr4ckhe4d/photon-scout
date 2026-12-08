@@ -1,0 +1,12 @@
+mtp        streams 1 run 1  aggregate  154.8 tok/s  per-stream [154.5]  drafts 296/428
+mtp        streams 1 run 2  aggregate  153.7 tok/s  per-stream [153.4]  drafts 294/432
+mtp        streams 2 run 1  aggregate  192.1 tok/s  per-stream [95.9, 101.1]  drafts 610/822
+mtp        streams 2 run 2  aggregate  191.0 tok/s  per-stream [95.3, 100.9]  drafts 609/824
+mtp        streams 4 run 1  aggregate  224.5 tok/s  per-stream [62.4, 64.4, 56.0, 62.6]  drafts 1155/1769
+mtp        streams 4 run 2  aggregate  216.4 tok/s  per-stream [61.9, 64.7, 54.0, 61.3]  drafts 1134/1813
+none       streams 1 run 1  aggregate  112.6 tok/s  per-stream [112.4]  drafts 0/0
+none       streams 1 run 2  aggregate  114.7 tok/s  per-stream [114.5]  drafts 0/0
+none       streams 2 run 1  aggregate  175.7 tok/s  per-stream [87.7, 87.7]  drafts 0/0
+none       streams 2 run 2  aggregate  178.7 tok/s  per-stream [89.2, 89.2]  drafts 0/0
+none       streams 4 run 1  aggregate  228.8 tok/s  per-stream [57.5, 57.2, 57.5, 57.5]  drafts 0/0
+none       streams 4 run 2  aggregate  230.7 tok/s  per-stream [57.6, 57.6, 57.6, 57.6]  drafts 0/0

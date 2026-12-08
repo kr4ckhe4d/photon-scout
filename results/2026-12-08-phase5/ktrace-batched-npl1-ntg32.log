@@ -1,0 +1,84 @@
+0.00.141.926 W model has unused tensor blk.40.hc_attn_norm.weight (size = 32768 bytes) -- ignoring
+0.00.141.931 W model has unused tensor blk.40.hc_attn_up.weight (size = 1441792 bytes) -- ignoring
+0.00.141.941 W model has unused tensor blk.40.hc_attn_down_inject.weight (size = 1464320 bytes) -- ignoring
+0.00.141.972 W model has unused tensor blk.40.hc_ffn_norm.weight (size = 32768 bytes) -- ignoring
+0.00.141.973 W model has unused tensor blk.40.hc_ffn_up.weight (size = 1441792 bytes) -- ignoring
+0.00.141.984 W model has unused tensor blk.40.hc_ffn_down_inject.weight (size = 1464320 bytes) -- ignoring
+0.00.142.025 W model has unused tensor blk.40.attn_q.weight (size = 11534336 bytes) -- ignoring
+0.00.142.035 W model has unused tensor blk.40.attn_k.weight (size = 720896 bytes) -- ignoring
+0.00.142.045 W model has unused tensor blk.40.attn_v.weight (size = 720896 bytes) -- ignoring
+0.00.142.059 W model has unused tensor blk.40.attn_output.weight (size = 5767168 bytes) -- ignoring
+0.00.142.069 W model has unused tensor blk.40.attn_q_norm.weight (size = 1024 bytes) -- ignoring
+0.00.142.071 W model has unused tensor blk.40.attn_k_norm.weight (size = 1024 bytes) -- ignoring
+0.00.142.072 W model has unused tensor blk.40.indexer.q_proj.weight (size = 2097152 bytes) -- ignoring
+0.00.142.082 W model has unused tensor blk.40.indexer.k_proj.weight (size = 524288 bytes) -- ignoring
+0.00.142.092 W model has unused tensor blk.40.indexer.q_norm.weight (size = 512 bytes) -- ignoring
+0.00.142.094 W model has unused tensor blk.40.indexer.k_norm.weight (size = 512 bytes) -- ignoring
+0.00.142.096 W model has unused tensor blk.40.ffn_gate_inp.weight (size = 2097152 bytes) -- ignoring
+0.00.142.105 W model has unused tensor blk.40.ffn_down_exps.weight (size = 184549376 bytes) -- ignoring
+0.00.142.124 W model has unused tensor blk.40.ffn_gate_exps.weight (size = 184549376 bytes) -- ignoring
+0.00.142.134 W model has unused tensor blk.40.ffn_up_exps.weight (size = 184549376 bytes) -- ignoring
+0.00.142.145 W model has unused tensor blk.40.ffn_gate_inp_shexp.weight (size = 8192 bytes) -- ignoring
+0.00.142.155 W model has unused tensor blk.40.ffn_gate_shexp.weight (size = 720896 bytes) -- ignoring
+0.00.142.165 W model has unused tensor blk.40.ffn_up_shexp.weight (size = 720896 bytes) -- ignoring
+0.00.142.176 W model has unused tensor blk.40.ffn_down_shexp.weight (size = 720896 bytes) -- ignoring
+0.00.142.187 W model has unused tensor blk.40.nextn.eh_proj.weight (size = 5767168 bytes) -- ignoring
+0.00.142.197 W model has unused tensor blk.40.nextn.enorm.weight (size = 8192 bytes) -- ignoring
+0.00.142.199 W model has unused tensor blk.40.nextn.hnorm.weight (size = 32768 bytes) -- ignoring
+0.00.142.201 W model has unused tensor blk.40.nextn.hc_head_norm.weight (size = 32768 bytes) -- ignoring
+0.00.142.202 W model has unused tensor blk.40.nextn.hc_head_down.weight (size = 1441792 bytes) -- ignoring
+0.00.142.212 W model has unused tensor blk.40.nextn.hc_head_up.weight (size = 1441792 bytes) -- ignoring
+
+llama_batched_bench: n_kv_max = 16384, n_batch = 2048, n_ubatch = 512, flash_attn = 1, is_pp_shared = 0, is_tg_separate = 0, n_gpu_layers = 99, n_threads = 8, n_threads_batch = 8
+
+|    PP |     TG |    B |   N_KV |   T_PP s | S_PP t/s |   T_TG s | S_TG t/s |      T s |    S t/s |
+|-------|--------|------|--------|----------|----------|----------|----------|----------|----------|
+|    64 |     32 |    1 |     96 |    0.063 |  1018.77 |    0.326 |    98.19 |    0.389 |   246.96 |
+
+
+== ktrace: 31981 dispatches traced, 304.218 ms total GPU (per step 304.218 ms)
+ 37680.1 us/step  12.4% 3265.0 calls/step   11.54 us/call  mul_mat_vec_q<(ggml_type)8, 1, false, false, false, (ggml_type)44>
+ 33445.1 us/step  11.0% 1249.0 calls/step   26.78 us/call  mul_mat_vec_q<(ggml_type)23, 1, true, false, false, (ggml_type)8>
+ 31314.9 us/step  10.3%  960.0 calls/step   32.62 us/call  mul_mat_vec_q<(ggml_type)13, 1, false, false, false, (ggml_type)44>
+ 25766.4 us/step   8.5% 1249.0 calls/step   20.63 us/call  mul_mat_vec_q<(ggml_type)12, 1, false, true, false, (ggml_type)8>
+ 21947.7 us/step   7.2%   33.0 calls/step  665.08 us/call  mul_mat_vec_q<(ggml_type)14, 1, false, false, false, (ggml_type)44>
+ 17320.5 us/step   5.7% 2497.0 calls/step    6.94 us/call  qwen4_hc_mix_down<1, 2048, 512, 4, true>
+ 15185.8 us/step   5.0% 2561.0 calls/step    5.93 us/call  qwen4_hc_mix_up_pre<1, 256, (ggml_type)14>
+ 12807.1 us/step   4.2%  156.0 calls/step   82.10 us/call  mul_mat_q<(ggml_type)23, 16, false, (ggml_prec)30, false, false>
+  8934.3 us/step   2.9%   78.0 calls/step  114.54 us/call  Cijk_Alik_Bljk_SB_MT128x64x12_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL0_BS1_CLR0_DTLA0_DT
+  8124.2 us/step   2.7%   78.0 calls/step  104.16 us/call  mul_mat_q<(ggml_type)12, 16, false, (ggml_prec)30, false, false>
+  7241.0 us/step   2.4% 1020.0 calls/step    7.10 us/call  gated_delta_net_cuda<128, false, false, false, 4>
+  6786.0 us/step   2.2% 1359.0 calls/step    4.99 us/call  mul_mat_vec_f<float, float, 1, 256, false, false, float>
+  6219.3 us/step   2.0% 1359.0 calls/step    4.58 us/call  topk_moe_cuda<256, false>
+  5792.7 us/step   1.9%  704.0 calls/step    8.23 us/call  mul_mat_vec_f<__hip_bfloat16, float, 1, 256, false, false, float>
+  4216.8 us/step   1.4%  109.0 calls/step   38.69 us/call  mul_mat_q<(ggml_type)8, 64, true, (ggml_prec)30, false, false>
+  4200.7 us/step   1.4% 1249.0 calls/step    3.36 us/call  qwen4_moe9_reduce
+  3658.5 us/step   1.2%  187.0 calls/step   19.56 us/call  mul_mat_q<(ggml_type)8, 64, false, (ggml_prec)30, false, false>
+  2913.3 us/step   1.0%  109.0 calls/step   26.73 us/call  mul_mat_q<(ggml_type)8, 16, true, (ggml_prec)30, false, false>
+  2771.4 us/step   0.9%  187.0 calls/step   14.82 us/call  mul_mat_q<(ggml_type)8, 16, false, (ggml_prec)30, false, false>
+  2492.7 us/step   0.8%  750.0 calls/step    3.32 us/call  quantize_mmq_q8_1<float, (mmq_q8_1_ds_layout)0, false>
+  2049.1 us/step   0.7%  340.0 calls/step    6.03 us/call  k_argsort_f32_i32<(ggml_sort_order)1>
+  1959.9 us/step   0.6%  320.0 calls/step    6.12 us/call  flash_attn_tile<256, 256, 1, 8, false, false, (ggml_type)1, (ggml_type)1, false, false>
+  1839.5 us/step   0.6%  960.0 calls/step    1.92 us/call  qwen4_gdn_conv_qk
+  1762.9 us/step   0.6%  960.0 calls/step    1.84 us/call  qwen4_gdn_out_gate
+  1743.3 us/step   0.6%   22.0 calls/step   79.24 us/call  Cijk_Alik_Bljk_BSS_BH_MT128x32x16_SE_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA
+  1739.3 us/step   0.6%  221.0 calls/step    7.87 us/call  dsv4_hc_post_f32<false, true>
+  1718.1 us/step   0.6%   30.0 calls/step   57.27 us/call  mul_mat_q<(ggml_type)13, 64, false, (ggml_prec)30, false, false>
+  1557.7 us/step   0.5%  960.0 calls/step    1.62 us/call  qwen4_gdn_gate_beta
+  1557.2 us/step   0.5%  293.0 calls/step    5.31 us/call  rms_norm_f32<float, 512, 1, true, true, false, false, float>
+  1330.9 us/step   0.4%   30.0 calls/step   44.36 us/call  mul_mat_q_few_wmma<(ggml_type)13, false>
+  1166.8 us/step   0.4%  320.0 calls/step    3.65 us/call  qwen4_kpool_update
+  1131.9 us/step   0.4%  340.0 calls/step    3.33 us/call  top_k_mask_kernel<__half>
+  1079.3 us/step   0.4%   22.0 calls/step   49.06 us/call  mul_mat_f<__hip_bfloat162, 32, 16, 8>
+  1010.3 us/step   0.3%  360.0 calls/step    2.81 us/call  rms_norm_mul_rope_f32<64, false, float, true>
+  1001.5 us/step   0.3%  365.0 calls/step    2.74 us/call  k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>
+   998.3 us/step   0.3%  300.0 calls/step    3.33 us/call  k_bin_bcast<&(op_mul(float, float)), float, float, float, float const*>
+   946.2 us/step   0.3%  158.0 calls/step    5.99 us/call  dsv4_hc_pre_f32<true>
+   906.9 us/step   0.3%  320.0 calls/step    2.83 us/call  lightning_indexer_kernel_vec<8, 64, 128l, 4l, (ggml_type)0>
+   877.1 us/step   0.3%   79.0 calls/step   11.10 us/call  mul_mat_q<(ggml_type)14, 64, false, (ggml_prec)30, false, false>
+   867.4 us/step   0.3%  320.0 calls/step    2.71 us/call  rms_norm_mul_rope_f32<256, false, __half, true>
+   785.7 us/step   0.3%  320.0 calls/step    2.46 us/call  rms_norm_mul_rope_f32<256, false, float, true>
+   782.6 us/step   0.3%  110.0 calls/step    7.11 us/call  moe_weighted_reduction_f32
+   759.3 us/step   0.2%  156.0 calls/step    4.87 us/call  unary_gated_op_kernel<&(op_silu(float)), float>
+   750.2 us/step   0.2%   32.0 calls/step   23.45 us/call  mul_mat_vec_q<(ggml_type)23, 1, true, false, false, (ggml_type)44>
+   729.2 us/step   0.2%  234.0 calls/step    3.12 us/call  mm_ids_helper<8>

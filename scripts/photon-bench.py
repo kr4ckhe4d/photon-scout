@@ -205,6 +205,8 @@ def main():
     ap.add_argument("--context", type=int, default=140000)
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--cache", type=Path, default=Path.home() / "photon-work/inkling/cache")
+    ap.add_argument("--modes", nargs="+", default=["photon", "full"], choices=("photon", "full"),
+                    help="which modes to run (default both)")
     ap.add_argument("--env", action="append", default=[], help="KEY=VALUE for the worker, e.g. HIP_VISIBLE_DEVICES=1")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--runs", type=int, default=2, help="speed runs per depth")
@@ -222,6 +224,8 @@ def main():
     args = ap.parse_args()
     random.seed()
     env = dict(item.split("=", 1) for item in args.env)
+    global MODES
+    MODES = tuple(m for m in MODES if m[1] in args.modes)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     w = Worker(args.bundle, args.worker.resolve(), args.device, args.context, args.threads, args.cache, env,
                args.out.with_suffix(".worker.log"))

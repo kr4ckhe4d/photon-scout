@@ -45,6 +45,8 @@ Each phase ends at a gate. Stop and report to the user at every gate marked **AS
         the probe worker to dump top-k logits per step.
   - [ ] 2.6 Needle recall on the llama.cpp arm (only the worker's full mode ran it, 20/20).
   - [ ] 2.7 Document Q&A on a document of ~30K tokens, as specified. The one used was ~51K tokens.
+  - [x] 2.8 Ablation (2026-12-08): retrieval off / summaries zeroed. Copy-back carries every correct answer (summaries
+        zeroed 6/10, copy-back off 0/10).
 
 ## Phase 3: convert Qwen4 (only if A1 passed and A2 looked worth it; ~1 day)
 
@@ -77,13 +79,21 @@ open as todos in case a better calibration path for token-conditioned models app
 
 ## Phase 5: Track B, multi-stream scaling (~1-2 days; only if the user runs parallel agents)
 
-- [ ] 5.1 Re-measure 1/2/4 streams on the branch (-np 4, MTP 2) with a client-timed script.
-- [ ] 5.2 Profile one 4-stream decode step: kernel count and time per op vs 1 stream. Find what does not batch (MoE
+- [x] 5.1 Re-measure 1/2/4 streams on the branch (-np 4, MTP 2) with a client-timed script.
+- [x] 5.2 Profile one 4-stream decode step: kernel count and time per op vs 1 stream. Find what does not batch (MoE
       expert dispatch, MTP verify, recurrent-state updates).
 - **Gate B2 (ASK):** report the cause and the estimated work before building anything.
+- Gate B2 result (2026-12-08): the cause is that the fused decode kernels are capped at 3 tokens a pass
+  (`HC_MIX_MAX_T = 3`, moe9 T ≤ 3), so 4+ tokens fall back to generic kernels (828 → 1,813 dispatches per step), plus
+  per-sequence recurrent state. Estimate: +30-40% at 4 streams for 2-4 days of kernel work. The user chose the
+  write-up; not built. Left as todos:
+  - [ ] 5.3 Fused hyper-connection mix, moe9 and shared-expert/GDN kernels templated on T ≤ 12, with activation
+        quantization fused into the input loads, on a new branch.
+  - [ ] 5.4 Try `parallel = 2` + `--kv-unified` in the Qwen4 router preset (no code; about 191 tok/s total for two
+        agents, against 154 for one).
 
 ## Phase 6: write-up
 
-- [ ] 6.1 FINDINGS.md summary at the top: answers to A4, B1, B2 with numbers.
+- [x] 6.1 FINDINGS.md summary at the top: answers to A4, B1, B2 with numbers.
 - [ ] 6.2 Add the project to the research site (see CLAUDE.md), deploy, screenshot.
 - [ ] 6.3 Ask the user whether to commit and push; create the GitHub repo only if they say so.

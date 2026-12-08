@@ -1,0 +1,305 @@
+== 2026-12-07T23:29:01Z wrapper pid 2021311 llama.cpp aeae5dd73 parts streams batched
+==> Stopping llama-server/llama-cli...
+==> Stopped. VRAM in use: R9700 57/32624 + 9070XT 687/16304 = 744/48928 MiB
+== 2026-12-07T23:29:02Z part streams
+mtp        streams 1 run 1  aggregate  154.8 tok/s  per-stream [154.5]  drafts 296/428
+mtp        streams 1 run 2  aggregate  153.7 tok/s  per-stream [153.4]  drafts 294/432
+mtp        streams 2 run 1  aggregate  192.1 tok/s  per-stream [95.9, 101.1]  drafts 610/822
+mtp        streams 2 run 2  aggregate  191.0 tok/s  per-stream [95.3, 100.9]  drafts 609/824
+mtp        streams 4 run 1  aggregate  224.5 tok/s  per-stream [62.4, 64.4, 56.0, 62.6]  drafts 1155/1769
+mtp        streams 4 run 2  aggregate  216.4 tok/s  per-stream [61.9, 64.7, 54.0, 61.3]  drafts 1134/1813
+none       streams 1 run 1  aggregate  112.6 tok/s  per-stream [112.4]  drafts 0/0
+none       streams 1 run 2  aggregate  114.7 tok/s  per-stream [114.5]  drafts 0/0
+none       streams 2 run 1  aggregate  175.7 tok/s  per-stream [87.7, 87.7]  drafts 0/0
+none       streams 2 run 2  aggregate  178.7 tok/s  per-stream [89.2, 89.2]  drafts 0/0
+none       streams 4 run 1  aggregate  228.8 tok/s  per-stream [57.5, 57.2, 57.5, 57.5]  drafts 0/0
+none       streams 4 run 2  aggregate  230.7 tok/s  per-stream [57.6, 57.6, 57.6, 57.6]  drafts 0/0
+== 2026-12-07T23:30:27Z part batched
+   exit 0
+|    PP |     TG |    B |   N_KV |   T_PP s | S_PP t/s |   T_TG s | S_TG t/s |      T s |    S t/s |
+|-------|--------|------|--------|----------|----------|----------|----------|----------|----------|
+|    64 |    256 |    1 |    320 |    0.070 |   914.43 |    2.257 |   113.44 |    2.327 |   137.53 |
+|    64 |    256 |    2 |    640 |    0.073 |  1746.27 |    2.794 |   183.26 |    2.867 |   223.22 |
+|    64 |    256 |    4 |   1280 |    0.101 |  2528.22 |    4.092 |   250.23 |    4.193 |   305.24 |
+|    64 |    256 |    8 |   2560 |    0.160 |  3193.27 |    6.019 |   340.26 |    6.179 |   414.29 |
+== 2026-12-07T23:30:46Z all done
+== 2026-12-07T23:30:46Z restoring router
+No llama-server running. VRAM in use: R9700 18899/32624 + 9070XT 687/16304 = 19586/48928 MiB
+==> Starting router over models-preset.ini
+    binary: /home/nipuna/llama.cpp/build/bin/llama-server (applies to every model — see notes)
+    models-max: 1
+    idle sleep: 900s (inherited by each spawned model)
+    thinking: OFF by default (--reasoning-budget 0); clients turn it on per request
+==> Waiting for health check...
+hostname: invalid option -- 'I'
+Try 'hostname --help' or 'hostname --usage' for more information.
+==> Router live at http://CachyPC.local:8090 () — presets available:
+      bonsai2.5-27B-ternary-vision-128k 
+      gemma4-12B-bf16-vision-256k 
+      huihui-qwen3.8-27B-abliterated-q6-128k 
+      huihui-qwen3.8-27B-abliterated-q6-256k 
+      huihui-qwen3.8-27B-abliterated-q6-32k 
+      inkling-2-mini-q8-128k 
+      inkling-2-mini-q8-32k 
+      qwen3.8-27B-q8-128k 
+      qwen3.8-27B-q8-128k-nothink 
+      qwen3.8-27B-q8-32k 
+      qwen3.8-27B-q8-32k-kvf16 
+      qwen3.8-27B-q8-32k-nomtp 
+      qwen4-35B-A3B-q6-vision-128k 
+      qwen4-35B-A3B-q6-vision-256k 
+==> Strata already up on :8095
+== 2026-12-07T23:31:03Z wrapper pid 2022533 llama.cpp aeae5dd73 parts ktrace-batched ktrace-server
+==> Stopping llama-server/llama-cli...
+==> Stopped. VRAM in use: R9700 57/32624 + 9070XT 687/16304 = 744/48928 MiB
+== 2026-12-07T23:31:05Z part ktrace-batched
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+   exit 0
+|    64 |     32 |    1 |     96 |    0.063 |  1018.77 |    0.326 |    98.19 |    0.389 |   246.96 |
+== ktrace: 31981 dispatches traced, 304.218 ms total GPU (per step 304.218 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+   exit 0
+|    64 |    288 |    1 |    352 |    0.063 |  1014.09 |    2.885 |    99.82 |    2.948 |   119.40 |
+== ktrace: 243925 dispatches traced, 2147.828 ms total GPU (per step 2147.828 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+   exit 0
+|    64 |     32 |    4 |    384 |    0.111 |  2298.62 |    0.617 |   207.46 |    0.728 |   527.21 |
+== ktrace: 63511 dispatches traced, 532.857 ms total GPU (per step 532.857 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+   exit 0
+|    64 |    288 |    4 |   1408 |    0.108 |  2376.73 |    5.419 |   212.58 |    5.527 |   254.76 |
+== ktrace: 527579 dispatches traced, 3825.230 ms total GPU (per step 3825.230 ms)
+== 2026-12-07T23:31:27Z part ktrace-server
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+ktrace-s1  streams 1 run 1  aggregate  137.7 tok/s  per-stream [137.4]  drafts 296/428
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+== ktrace: 284402 dispatches traced, 2961.855 ms total GPU (per step 2961.855 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+
+== ktrace: 0 dispatches traced, 0.000 ms total GPU (per step 0.000 ms)
+ktrace-s4  streams 4 run 1  aggregate  193.8 tok/s  per-stream [54.0, 58.2, 48.4, 53.8]  drafts 1149/1787
+== ktrace: 774153 dispatches traced, 7945.061 ms total GPU (per step 7945.061 ms)
+== 2026-12-07T23:31:51Z all done
+== 2026-12-07T23:31:51Z restoring router
+No llama-server running. VRAM in use: R9700 19499/32624 + 9070XT 687/16304 = 20186/48928 MiB
+==> Starting router over models-preset.ini
+    binary: /home/nipuna/llama.cpp/build/bin/llama-server (applies to every model — see notes)
+    models-max: 1
+    idle sleep: 900s (inherited by each spawned model)
+    thinking: OFF by default (--reasoning-budget 0); clients turn it on per request
+==> Waiting for health check...
+hostname: invalid option -- 'I'
+Try 'hostname --help' or 'hostname --usage' for more information.
+==> Router live at http://CachyPC.local:8090 () — presets available:
+      bonsai2.5-27B-ternary-vision-128k 
+      gemma4-12B-bf16-vision-256k 
+      huihui-qwen3.8-27B-abliterated-q6-128k 
+      huihui-qwen3.8-27B-abliterated-q6-256k 
+      huihui-qwen3.8-27B-abliterated-q6-32k 
+      inkling-2-mini-q8-128k 
+      inkling-2-mini-q8-32k 
+      qwen3.8-27B-q8-128k 
+      qwen3.8-27B-q8-128k-nothink 
+      qwen3.8-27B-q8-32k 
+      qwen3.8-27B-q8-32k-kvf16 
+      qwen3.8-27B-q8-32k-nomtp 
+      qwen4-35B-A3B-q6-vision-128k 
+      qwen4-35B-A3B-q6-vision-256k 
+==> Strata already up on :8095

@@ -1,0 +1,11 @@
+kind=start
+kind=docqa mode=photon run=1 prompt_tokens=50879 output_tokens=31 prefill_tps=49486.4 decode_tps=64.1 ok=False client_wall_seconds=1.6
+kind=docqa mode=photon run=1 prompt_tokens=50871 output_tokens=26 prefill_tps=56563.8 decode_tps=64.2 ok=True client_wall_seconds=1.4
+kind=docqa mode=photon run=1 prompt_tokens=50875 output_tokens=38 prefill_tps=56704.1 decode_tps=64.6 ok=False client_wall_seconds=1.6
+kind=docqa mode=photon run=1 prompt_tokens=50862 output_tokens=19 prefill_tps=57799.3 decode_tps=62.4 ok=True client_wall_seconds=1.3
+kind=docqa mode=photon run=1 prompt_tokens=50869 output_tokens=30 prefill_tps=57853.9 decode_tps=63.6 ok=True client_wall_seconds=1.4
+kind=docqa mode=photon run=1 prompt_tokens=50873 output_tokens=6 prefill_tps=57165.6 decode_tps=60.1 ok=True client_wall_seconds=1.1
+kind=docqa mode=photon run=1 prompt_tokens=50868 output_tokens=17 prefill_tps=58561.5 decode_tps=63.9 ok=False client_wall_seconds=1.2
+kind=docqa mode=photon run=1 prompt_tokens=50877 output_tokens=7 prefill_tps=56299.7 decode_tps=59.8 ok=True client_wall_seconds=1.1
+kind=docqa mode=photon run=1 prompt_tokens=50865 output_tokens=21 prefill_tps=56846.7 decode_tps=63.8 ok=True client_wall_seconds=1.3
+kind=docqa mode=photon run=1 prompt_tokens=50880 output_tokens=64 prefill_tps=56429.3 decode_tps=64.8 ok=False client_wall_seconds=2.0

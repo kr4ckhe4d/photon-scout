@@ -18,7 +18,7 @@ trap restore EXIT
 "$SWITCH" stop
 
 case $BACKEND in
-    hip) ENV=(--env HIP_VISIBLE_DEVICES=1) ;;
+    hip|ablate-hip) ENV=(--env HIP_VISIBLE_DEVICES=1) ;;  # ablate-hip: scripts/photon-ablate.patch build
     vulkan) ENV=(--env GGML_VK_VISIBLE_DEVICES=1) ;;
     *) echo "unknown backend $BACKEND"; exit 2 ;;
 esac

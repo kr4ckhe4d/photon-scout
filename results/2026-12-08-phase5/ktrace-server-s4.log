@@ -1,0 +1,114 @@
+0.00.016.043 I srv  llama_server: initializing ...
+0.00.016.050 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.016.769 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.018.200 I srv    load_model: loading model '/home/nipuna/llama.cpp/models/Qwen4-35B-A3B/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf'
+0.03.392.182 I cmn          init: llama threadpool init, n_threads = 8
+0.03.484.778 I common_speculative_init_result: creating MTP draft context against the target model '/home/nipuna/llama.cpp/models/Qwen4-35B-A3B/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf'
+0.03.490.205 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 8192, kv_unified = 'false'
+0.03.500.599 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.03.500.631 I srv  server_run_i: model loaded
+0.03.500.734 I srv  server_on_li: listening on http://127.0.0.1:8099
+0.04.147.846 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.04.147.880 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.04.488.379 I slot print_timing: id  0 | task 0 | prompt eval time =     186.63 ms /    26 tokens (    7.18 ms per token,   139.31 tokens per second)
+0.04.488.381 I slot print_timing: id  0 | task 0 |        eval time =     153.85 ms /    16 tokens (   10.26 ms per token,    97.50 tokens per second)
+0.04.488.381 I slot print_timing: id  0 | task 0 |       total time =     340.48 ms /    42 tokens
+0.04.488.383 I slot print_timing: id  0 | task 0 |    graphs reused =          7
+0.04.488.384 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.04.488.386 I slot print_timing: id  0 | task 0 | draft acceptance = 0.37500 (    6 accepted /    16 generated), mean len =  1.75
+0.04.488.406 I slot      release: id  0 | task 0 | stop processing: n_tokens = 41, truncated = 0
+0.04.489.666 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.390 (> 0.100 thold), f_keep = 0.390
+0.04.498.578 I slot launch_slot_: id  0 | task 13 | processing task, is_child = 0
+0.04.498.583 I slot       select: id  1 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.04.503.785 I slot launch_slot_: id  1 | task 14 | processing task, is_child = 0
+0.04.503.790 I slot       select: id  2 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.04.503.797 I slot launch_slot_: id  2 | task 15 | processing task, is_child = 0
+0.04.503.799 I slot       select: id  3 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.04.503.804 I slot launch_slot_: id  3 | task 16 | processing task, is_child = 0
+0.07.832.181 I slot print_timing: id  0 | task 13 | n_gen =    160, tg =  52.53 t/s, tg_3s =  52.86 t/s
+0.07.832.481 I slot print_timing: id  1 | task 14 | n_gen =    179, tg =  58.81 t/s, tg_3s =  59.14 t/s
+0.07.832.857 I slot print_timing: id  2 | task 15 | n_gen =    178, tg =  58.48 t/s, tg_3s =  58.81 t/s
+0.07.833.142 I slot print_timing: id  3 | task 16 | n_gen =    127, tg =  41.63 t/s, tg_3s =  41.96 t/s
+0.10.862.970 I slot print_timing: id  0 | task 13 | n_gen =    340, tg =  55.96 t/s, tg_3s =  59.39 t/s
+0.10.863.357 I slot print_timing: id  1 | task 14 | n_gen =    364, tg =  59.92 t/s, tg_3s =  61.04 t/s
+0.10.863.738 I slot print_timing: id  2 | task 15 | n_gen =    353, tg =  58.11 t/s, tg_3s =  57.74 t/s
+0.10.864.119 I slot print_timing: id  3 | task 16 | n_gen =    244, tg =  40.12 t/s, tg_3s =  38.60 t/s
+0.13.582.871 I slot print_timing: id  2 | task 15 | prompt eval time =     300.25 ms /    39 tokens (    7.70 ms per token,   129.89 tokens per second)
+0.13.582.874 I slot print_timing: id  2 | task 15 |        eval time =    8776.66 ms /   512 tokens (   17.18 ms per token,    58.22 tokens per second)
+0.13.582.874 I slot print_timing: id  2 | task 15 |       total time =    9076.92 ms /   551 tokens
+0.13.582.875 I slot print_timing: id  2 | task 15 |    graphs reused =        194
+0.13.582.875 I slot print_timing: id  2 | task 15 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.13.582.877 I slot print_timing: id  2 | task 15 | draft acceptance = 0.79695 (  314 accepted /   394 generated), mean len =  2.59
+0.13.582.893 I slot      release: id  2 | task 15 | stop processing: n_tokens = 550, truncated = 0
+0.13.873.173 I slot print_timing: id  0 | task 13 | n_gen =    496, tg =  54.59 t/s, tg_3s =  51.82 t/s
+0.13.873.558 I slot print_timing: id  1 | task 14 | n_gen =    498, tg =  54.81 t/s, tg_3s =  44.52 t/s
+0.13.873.848 I slot print_timing: id  3 | task 16 | n_gen =    371, tg =  40.81 t/s, tg_3s =  42.20 t/s
+0.14.261.849 I slot print_timing: id  0 | task 13 | prompt eval time =     301.37 ms /    41 tokens (    7.35 ms per token,   136.05 tokens per second)
+0.14.261.851 I slot print_timing: id  0 | task 13 |        eval time =    9456.66 ms /   512 tokens (   18.51 ms per token,    54.04 tokens per second)
+0.14.261.852 I slot print_timing: id  0 | task 13 |       total time =    9758.03 ms /   553 tokens
+0.14.261.852 I slot print_timing: id  0 | task 13 |    graphs reused =        194
+0.14.261.853 I slot print_timing: id  0 | task 13 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.14.261.855 I slot print_timing: id  0 | task 13 | draft acceptance = 0.71090 (  300 accepted /   422 generated), mean len =  2.42
+0.14.261.869 I slot      release: id  0 | task 13 | stop processing: n_tokens = 552, truncated = 0
+0.14.296.303 I slot print_timing: id  1 | task 14 | prompt eval time =     301.71 ms /    35 tokens (    8.62 ms per token,   116.01 tokens per second)
+0.14.296.304 I slot print_timing: id  1 | task 14 |        eval time =    9490.75 ms /   512 tokens (   18.57 ms per token,    53.84 tokens per second)
+0.14.296.305 I slot print_timing: id  1 | task 14 |       total time =    9792.45 ms /   547 tokens
+0.14.296.305 I slot print_timing: id  1 | task 14 |    graphs reused =        194
+0.14.296.305 I slot print_timing: id  1 | task 14 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.14.296.307 I slot print_timing: id  1 | task 14 | draft acceptance = 0.70686 (  299 accepted /   423 generated), mean len =  2.41
+0.14.296.317 I slot      release: id  1 | task 14 | stop processing: n_tokens = 546, truncated = 0
+0.15.374.413 I slot print_timing: id  3 | task 16 | prompt eval time =     300.65 ms /    40 tokens (    7.52 ms per token,   133.04 tokens per second)
+0.15.374.415 I slot print_timing: id  3 | task 16 |        eval time =   10567.81 ms /   512 tokens (   20.68 ms per token,    48.35 tokens per second)
+0.15.374.415 I slot print_timing: id  3 | task 16 |       total time =   10868.46 ms /   552 tokens
+0.15.374.415 I slot print_timing: id  3 | task 16 |    graphs reused =        255
+0.15.374.416 I slot print_timing: id  3 | task 16 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.15.374.418 I slot print_timing: id  3 | task 16 | draft acceptance = 0.43066 (  236 accepted /   548 generated), mean len =  1.86
+0.15.374.429 I slot      release: id  3 | task 16 | stop processing: n_tokens = 551, truncated = 0
+0.15.381.675 I srv    operator(): operator(): cleaning up before exit...
+
+== ktrace: 774153 dispatches traced, 7945.061 ms total GPU (per step 7945.061 ms)
+1155794.7 us/step  14.5% 17360.0 calls/step   66.58 us/call  mul_mat_q<(ggml_type)23, 16, false, (ggml_prec)30, false, false>
+869884.0 us/step  10.9% 8282.0 calls/step  105.03 us/call  Cijk_Alik_Bljk_SB_MT128x64x12_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL0_BS1_CLR0_DTLA0_DT
+706664.5 us/step   8.9% 8720.0 calls/step   81.04 us/call  mul_mat_q<(ggml_type)12, 16, false, (ggml_prec)30, false, false>
+552908.5 us/step   7.0% 22000.0 calls/step   25.13 us/call  mul_mat_q<(ggml_type)8, 16, true, (ggml_prec)30, false, false>
+539579.1 us/step   6.8% 38394.0 calls/step   14.05 us/call  mul_mat_q<(ggml_type)8, 16, false, (ggml_prec)30, false, false>
+275596.9 us/step   3.5% 8080.0 calls/step   34.11 us/call  mul_mat_q_few_wmma<(ggml_type)13, false>
+273070.0 us/step   3.4%  555.0 calls/step  492.02 us/call  mul_mat_vec_q<(ggml_type)14, 4, false, false, false, (ggml_type)44>
+227715.7 us/step   2.9% 9270.0 calls/step   24.56 us/call  gated_delta_net_cuda<128, false, false, true, 4>
+204582.6 us/step   2.6% 4728.0 calls/step   43.27 us/call  mul_mat_f<__hip_bfloat162, 32, 12, 8>
+174114.3 us/step   2.2% 6697.0 calls/step   26.00 us/call  mul_mat_q_few_wmma<(ggml_type)13, true>
+166202.2 us/step   2.1%  197.0 calls/step  843.67 us/call  mul_mat_q_few_wmma<(ggml_type)14, false>
+135097.0 us/step   1.7% 3315.0 calls/step   40.75 us/call  mul_mat_vec_q_moe<(ggml_type)23, 2, true, (ggml_type)8, 3>
+133624.3 us/step   1.7% 8755.0 calls/step   15.26 us/call  mul_mat_vec_q<(ggml_type)8, 3, false, false, false, (ggml_type)44>
+126831.6 us/step   1.6% 77154.0 calls/step    1.64 us/call  quantize_mmq_q8_1<float, (mmq_q8_1_ds_layout)0, false>
+117909.8 us/step   1.5%  177.0 calls/step  666.16 us/call  mul_mat_vec_q<(ggml_type)14, 1, false, false, false, (ggml_type)44>
+105639.8 us/step   1.3% 16000.0 calls/step    6.60 us/call  mul_mat_q<(ggml_type)14, 16, false, (ggml_prec)30, false, false>
+ 92430.3 us/step   1.2% 7220.0 calls/step   12.80 us/call  top_k_radix_select<256, 8>
+ 83008.7 us/step   1.0% 3315.0 calls/step   25.04 us/call  mul_mat_vec_q_moe<(ggml_type)12, 2, false, (ggml_type)8, 3>
+ 80172.9 us/step   1.0% 6630.0 calls/step   12.09 us/call  qwen4_hc_mix_down<3, 2048, 1024, 8, true>
+ 76434.8 us/step   1.0% 6789.0 calls/step   11.26 us/call  cpy_scalar_transpose<float>
+ 76365.9 us/step   1.0% 3289.0 calls/step   23.22 us/call  flash_attn_ext_f16<256, 256, 4, 8, false, false, false, (ggml_type)1, (ggml_type)1>
+ 75013.4 us/step   0.9% 40246.0 calls/step    1.86 us/call  k_get_rows_float<float, float>
+ 74730.9 us/step   0.9% 19560.0 calls/step    3.82 us/call  dsv4_hc_post_f32<false, true>
+ 66115.8 us/step   0.8% 1254.0 calls/step   52.72 us/call  mul_mat_q<(ggml_type)13, 16, false, (ggml_prec)30, false, false>
+ 63846.7 us/step   0.8% 13263.0 calls/step    4.81 us/call  topk_moe_cuda<256, false>
+ 57611.0 us/step   0.7%   85.0 calls/step  677.78 us/call  mul_mat_vec_q<(ggml_type)14, 3, false, false, false, (ggml_type)44>
+ 56012.4 us/step   0.7% 6800.0 calls/step    8.24 us/call  qwen4_hc_mix_up_pre<3, 256, (ggml_type)14>
+ 52085.3 us/step   0.7% 26734.0 calls/step    1.95 us/call  mm_ids_helper<8>
+ 49113.6 us/step   0.6% 22133.0 calls/step    2.22 us/call  rms_norm_f32<float, 512, 1, true, true, false, false, float>
+ 47292.8 us/step   0.6% 20001.0 calls/step    2.36 us/call  dsv4_hc_pre_f32<true>
+ 46495.0 us/step   0.6% 4528.0 calls/step   10.27 us/call  mul_mat_vec_q<(ggml_type)8, 6, false, false, false, (ggml_type)44>
+ 41819.3 us/step   0.5% 22952.0 calls/step    1.82 us/call  k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>
+ 41802.0 us/step   0.5% 21749.0 calls/step    1.92 us/call  k_bin_bcast<&(op_mul(float, float)), float, float, float, float const*>
+ 41556.4 us/step   0.5% 6480.0 calls/step    6.41 us/call  concat_non_cont<unsigned int, 1>
+ 38601.2 us/step   0.5%  510.0 calls/step   75.69 us/call  mul_mat_vec_q_moe<(ggml_type)13, 2, true, (ggml_type)44, 1>
+ 38495.1 us/step   0.5% 11589.0 calls/step    3.32 us/call  rms_norm_mul_rope_f32<64, false, float, true>
+ 37110.5 us/step   0.5% 3993.0 calls/step    9.29 us/call  k_argsort_f32_i32<(ggml_sort_order)1>
+ 34715.0 us/step   0.4% 17360.0 calls/step    2.00 us/call  quantize_mmq_q8_1<float, (mmq_q8_1_ds_layout)0, true>
+ 33646.9 us/step   0.4% 23160.0 calls/step    1.45 us/call  scale_f32<float>
+ 31496.6 us/step   0.4% 19056.0 calls/step    1.65 us/call  unary_op_kernel_strided<&(op_silu(float)), float>
+ 31264.1 us/step   0.4% 17836.0 calls/step    1.75 us/call  unary_gated_op_kernel<&(op_silu(float)), float>
+ 28796.6 us/step   0.4% 9792.0 calls/step    2.94 us/call  moe_weighted_reduction_f32
+ 28725.9 us/step   0.4% 1579.0 calls/step   18.19 us/call  mul_mat_vec_q<(ggml_type)13, 4, false, false, false, (ggml_type)44>
+ 28550.8 us/step   0.4% 7220.0 calls/step    3.95 us/call  top_k_radix_histogram<256, 8>
+ 28453.3 us/step   0.4% 3289.0 calls/step    8.65 us/call  flash_attn_stream_k_fixup_uniform<256, 4, 8>

@@ -1,0 +1,24 @@
+--- /home/nipuna/photon-work/rebuild/src/hiergen_model.h	2026-12-07 22:32:16.617349070 +0800
++++ /home/nipuna/photon-work/rebuild-ablate/src/hiergen_model.h	2026-12-08 08:39:58.382848498 +0800
+@@ -1,3 +1,5 @@
++#include <cstdlib>
++#include <algorithm>
+ #pragma once
+ 
+ // Learned PHOTON hierarchy. The encoder and local decoder share the original
+@@ -27,6 +29,7 @@
+         rank = uint_value("photon.rank");
+         prompt_tail = description.value("prompt_tail_tokens", 0);
+         retrieval_tokens = description.value("retrieval_tokens", 0);
++        if (std::getenv("PHOTON_ABLATE_RETRIEVAL")) { retrieval_tokens = 0; }  // photon-scout ablation
+         tool_context_tokens = description.value("tool_context_tokens", 0);
+         active_turn_tokens = description.value("active_turn_tokens", 0);
+         require(retrieval_tokens >= 0 && retrieval_tokens <= 64 &&
+@@ -118,6 +121,7 @@
+ 
+     std::vector<std::vector<float>> condition(std::vector<float> parent) const {
+         parent = normalize(std::move(parent), 1.0f);
++        if (std::getenv("PHOTON_ABLATE_SUMMARY")) { std::fill(parent.begin(), parent.end(), 0.0f); }  // photon-scout ablation
+         const auto expanded = multiply(converter_up, multiply(converter_down, parent));
+         std::vector<std::vector<float>> rows(prefix, std::vector<float>(width));
+         for (int i = 0; i < prefix; ++i) {

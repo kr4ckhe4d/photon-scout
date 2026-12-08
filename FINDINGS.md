@@ -1,17 +1,144 @@
 # Findings
 
-Summary (in progress):
+Summary (2026-12-08):
 
 - **A4, is PHOTON useful here: no.** Track A was stopped at Gate A2 on 2026-12-08. On its own best-case Inkling sample,
   PHOTON got 5/10 on document Q&A with fabricated numbers, against 10/10 with full context. Its decode gain over
-  llama.cpp is 0.99–1.08× below 64K and 1.42× at 128K. A Qwen4 conversion would also lose MTP and get a weaker
-  calibration.
+  llama.cpp is 0.99–1.08× below 64K and 1.42× at 128K. An ablation shows why the quality is poor: every correct
+  answer comes from copying exact archive tokens back. With summaries zeroed it scores 6/10; with copy-back off,
+  0/10. The hierarchy's summary vectors carry nothing a frozen model can read. A Qwen4 conversion would also lose
+  MTP and get a weaker calibration.
 - **B1, n-gram drafting with MTP: no gain, so keep plain MTP.** Measured on 40 real Qwen4 agent requests (pi
   sessions, 9-56K context), the best combination (ngram-mod + MTP) ran at 117.2 tok/s against 117.3 for MTP alone, and
   ngram-simple + MTP at 113.4 (0.97×). The bench prompts were unchanged (1.00×). Two requests out of 40 gained 25-35%.
-- B2 (multi-stream) has not been answered yet.
+- **B2, multi-stream scaling: the fork's fused decode kernels stop at 3 tokens per pass.** With 4 parallel streams
+  (4 tokens a pass, or 12 with MTP) every layer falls back to generic kernels: 828 → 1,813 dispatches and
+  7.2 → 12.9 ms of GPU time per step. Server aggregate tok/s at 1/2/4 streams: 154/191/220 with MTP and 114/177/230
+  without, so at 4 streams MTP no longer helps. Extending the fused paths to 4-12 tokens is estimated at +30-40% at
+  4 streams, for roughly 2-4 days of kernel work. Gate B2 decision (2026-12-08): not built. The project stops at the
+  write-up, and the fix stays a todo (PLAN 5.3).
 
 <!-- Dated entries below, newest first: what was measured, the numbers, the command, the log path. -->
+
+## 2026-12-08: Phase 2 follow-up: PHOTON's document answers come from copy-back alone; the summaries add nothing
+
+**Prompt for this check.** A public X thread by @eiho_tsukuyomi, about the rebuild on Qwen2.5-0.5B, made three
+claims:
+- every compressed question fails;
+- calibrated, uncalibrated and nearly-zeroed summaries score the same;
+- the summary vectors disrupt generation instead of carrying content.
+
+This check tests the same claims on the Inkling sample with its 112-step tuning, on the Phase 2 document Q&A
+(10 questions, ~50,870 prompt tokens).
+
+**How:**
+- **Patch:** `scripts/photon-ablate.patch` applies to a copy of the rebuild's `src/hiergen_model.h`; the clone itself
+  is untouched. It adds two environment switches:
+  - `PHOTON_ABLATE_RETRIEVAL=1` sets `retrieval_tokens` to 0, so nothing is copied back from the archive;
+  - `PHOTON_ABLATE_SUMMARY=1` zeroes the coarse hidden state inside `condition()`. The 16 prefix vectors are then
+    built from the converter bias alone, which keeps their shape but carries no content.
+- **Worker:** built as `.build/photon-probe-ablate-hip`.
+- **Command:** `scripts/phase2-run.sh results/2026-12-08-ablation ablate-hip -- ...`, PHOTON mode only, using the new
+  `--modes` option in `photon-bench.py`.
+
+| PHOTON variant | correct | questions answered right | archive tokens copied back per question |
+|---|---:|---|---:|
+| as shipped (Phase 2) | 5/10 | 2, 4, 5, 6, 9 | 84-127 |
+| summaries zeroed, copy-back on | **6/10** | 2, 4, 5, 6, **8**, 9 | 84-127 |
+| copy-back off, summaries on | 0/10 | – | 0 |
+| both off | 0/10 | – | 0 |
+| full context, same weights (Phase 2) | 10/10 | all | – |
+
+**Reading:**
+- **Copy-back carries everything.** The PHOTON-specific path (coarse session → summary → 16 prefix vectors) carries
+  no usable document content into the answer, even on the sample tuned by the 112-step pipeline. Every correct answer
+  comes from the copy-back of up to 128 exact archive tokens chosen by keyword match. That fits Phase 2: correct
+  answers were the questions whose wording matched a distinctive phrase.
+- **The summaries hurt slightly.** Zeroing them gained one answer: Q8, "2,231 µs", which the shipped mode answered
+  with a section title. This agrees with the thread's finding that the summaries disrupt generation.
+- **With copy-back off, both variants fail.** They gave plausible, confident, wrong numbers (for example "1,024
+  dispatches", "5.5 GiB").
+- **What this means for Track A:** a Qwen4 conversion has copy-back off by default and only 3 calibrated scalars, so
+  it would have only the path shown here to carry nothing. The Gate A2 stop stands, with a stronger reason: this is
+  not a tuning problem. A frozen model does not read summary vectors it was never trained on. Fixing that needs a
+  trained summarizer (ICAE-style) or LoRA on the generator, which is training and out of scope (REQUIREMENTS).
+
+## 2026-12-08: Phase 5, B2: multi-stream decode loses the fork's 1-3-token fused kernels
+
+**Setup:**
+- Qwen4-35B-A3B UD-IQ4_XS on the R9700 alone (`HIP_VISIBLE_DEVICES=1`), router build aeae5dd73. The `qwen4-decode`
+  branch is on the same commit.
+- f16 KV, flash attention, `-lm dio -lzm on -ot per_layer_token_embd=CPU`.
+- Script: `scripts/phase5-run.sh results/2026-12-08-phase5`.
+- Parts:
+  - **streams:** llama-server `-np 4 -c 32768`, with and without MTP n-max 2. `scripts/streams-bench.py` sends 1/2/4
+    concurrent streaming requests (the 4 bench prompts, 512 tokens, greedy, thinking off, ignore_eos). Aggregate is
+    all tokens divided by the first-to-last-token window. 2 runs each.
+  - **batched:** `llama-batched-bench -npp 64 -ntg 256 -npl 1,2,4,8`, with no server and no MTP.
+  - **ktrace-batched:** the same under the roctracer LD_PRELOAD tool
+    (`~/code/local-llm-benchmarks/benchmarks/qwen4-decode/libktrace.so`), at ntg 32 and 288. The difference is 256
+    decode steps, so prefill and load cancel out. Grouped by `scripts/phase5-kernels.py`.
+
+**5.1, scaling** (tok/s, mean of 2 runs; runs agree within 4%):
+
+| streams | server + MTP 2: aggregate | per stream | server, no MTP: aggregate | batched-bench, no MTP, no server |
+|---|---:|---:|---:|---:|
+| 1 | 154.3 | 154 | 113.7 | 113.4 |
+| 2 | 191.6 | 96-101 | 177.2 | 183.3 |
+| 4 | 220.5 | 54-65 | 229.8 | 250.2 |
+| 8 | – | – | – | 340.3 |
+
+- **Old baseline:** 2026-12-07 measured 148/187/203 with a different, deleted client script. Radiance reached
+  222/339/427 on the same card.
+- **MTP stops paying at 4 streams.** It adds 36% for one stream, 8% for two, and at four it is 4% slower than no
+  drafting.
+- **Server overhead:** the server without MTP is 8% below batched-bench at 4 streams (229.8 against 250.2).
+
+**5.2, where the time goes** (per decode step, batched-bench, `kernels-by-category.md`):
+
+| category | 1 seq: µs/step | calls | 4 seq: µs/step | calls | growth |
+|---|---:|---:|---:|---:|---:|
+| hyper-connection mix + lm head | 1,874 | 185 | 3,358 | 426 | 1.79× |
+| MoE experts | 2,367 | 199 | 3,242 | 200 | 1.37× |
+| dense matmuls (attention/GDN projections, shared expert) | 2,140 | 132 | 3,975 | 332 | 1.86× |
+| activation quantize (`quantize_q8_1`, `quantize_mmq`) | 0 | 0 | 345 | 273 | new |
+| linear attention (GDN recurrence, conv, state copies) | 348 | 120 | 1,119 | 245 | 3.22× |
+| full attention (sparse FA, indexer, kpool, rope) | 371 | 125 | 512 | 139 | 1.38× |
+| other (norms, adds) | 59 | 46 | 256 | 153 | 4.36× |
+| **total** | **7,200** | **828** | **12,860** | **1,813** | 1.79× |
+
+Wall time per step: 8.8 ms at 1 sequence and 16.0 ms at 4, against 7.2 and 12.9 ms of GPU time. The GPU sits idle for
+1.6 ms per step at 1 sequence and 3.1 ms at 4, which grows with the dispatch count.
+
+**Why 4 streams lose:**
+- **The fused paths are capped at 3 tokens.** The fork's decode work (steps 1-22 in `qwen4-llama-decode.md`) fused
+  each layer into a few custom kernels:
+  - `qwen4_hc_mix_down/up_pre`, capped by `HC_MIX_MAX_T = 3` in `ggml/src/ggml-cuda/dsv4-hc.cuh`;
+  - `qwen4_moe9_*` (T = 1-3, `mmvq.cu:2201`);
+  - the Q8_0 input paths.
+  3 tokens is exactly one stream with MTP 2 drafts.
+- **At 4 tokens a pass, everything runs as stock kernels:**
+  - the hyper-connection mix becomes `mul_mat_vec_q<Q6_K, 4>` + `mul_mat_f<bf16>` + separate `hc_pre`/`hc_post`/
+    silu/scale;
+  - each matmul quantizes its input on its own (`quantize_q8_1`, 243 calls a step);
+  - the MoE runs as `mul_mat_vec_q_moe`.
+  Dispatches go up 2.2×.
+- **With MTP, a 4-stream pass is 12 tokens,** so the server never reaches the fused paths either. That is why MTP
+  stops helping there.
+- **Linear attention grows 3.2×, and that part is inherent.** Each sequence has its own recurrent state (GDN
+  128×128 per head, plus conv state) to read and write. `concat`/`cpy_scalar` state copies add more.
+- **The MoE scales well (1.37×),** since 4 tokens share most expert reads. Weight bandwidth is not the problem.
+
+**Estimate (Gate B2, not built):**
+- **Work:** template the fused hyper-connection mix, MoE and shared-expert/GDN kernels on T up to 12, and fuse
+  activation quantization into the input loads for T > 3.
+- **Optimistic gain:** the hyper-connection mix back near its fused cost (about −2 ms), no separate quantize
+  (−0.35 ms), and fewer dispatches (about −1 ms of gaps). That puts a 4-sequence step near 11.5 ms instead of 16.0,
+  or roughly 330-350 tok/s aggregate at 4 streams without MTP, against 230-250 now (+30-40%). Gains at 2 streams
+  would be smaller.
+- **Cost:** 2-4 days of kernel work with KLD checks for each fused path, judging by steps 15-22 of the decode log.
+- **Cheaper, no code:** the router runs `parallel = 1`, so concurrent agents queue. `-np 2` (with `--kv-unified`
+  so the slots share the 128K) would already take two agents from 154 to about 191 tok/s total, at about 96-101 each.
 
 ## 2026-12-08: Phase 4, B1: n-gram drafting does not add to MTP on real agent traffic
 
